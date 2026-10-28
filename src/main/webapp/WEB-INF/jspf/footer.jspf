@@ -1,0 +1,4 @@
+<%-- Pied de page commun (ferme les balises ouvertes par header.jspf). --%>
+<footer class="footer">WebBase v<c:out value="${applicationScope.appVersion}"/></footer>
+</body>
+</html>

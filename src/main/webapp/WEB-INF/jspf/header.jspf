@@ -1,0 +1,31 @@
+<%--
+  En-tête commun à toutes les pages (inclusion statique).
+  Prérequis dans la page appelante : la directive taglib du préfixe "c" et la variable "pageTitle".
+  Variables fournies par CsrfFilter : currentUser (SessionUser ou vide) et csrfToken.
+  Toute valeur dynamique est affichée avec <c:out>, qui échappe le HTML (protection XSS).
+--%>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><c:out value="${pageTitle}"/> – WebBase</title>
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="${pageContext.request.contextPath}/notes">WebBase</a>
+  <c:if test="${not empty currentUser}">
+    <nav>
+      <a href="${pageContext.request.contextPath}/notes">Mes notes</a>
+      <c:if test="${currentUser.admin}">
+        <a href="${pageContext.request.contextPath}/admin/users">Utilisateurs</a>
+      </c:if>
+      <%-- La déconnexion est un POST protégé par jeton CSRF --%>
+      <form class="inline" method="post" action="${pageContext.request.contextPath}/logout">
+        <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+        <button type="submit" class="link">Déconnexion (<c:out value="${currentUser.username}"/>)</button>
+      </form>
+    </nav>
+  </c:if>
+</header>

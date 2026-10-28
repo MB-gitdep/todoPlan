@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Descripteur de déploiement de WebBase (Servlet 6.0 / Jakarta EE 10 / Tomcat 10.1).
+  Les servlets sont déclarées par annotations (@WebServlet) dans le code ;
+  les FILTRES sont déclarés ici car l'ORDRE d'exécution n'est garanti que par web.xml.
+-->
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+
+  <display-name>WebBase</display-name>
+
+  <!-- ===== Session ===== -->
+  <session-config>
+    <!-- Expiration après 30 minutes d'inactivité -->
+    <session-timeout>30</session-timeout>
+    <cookie-config>
+      <!-- Cookie invisible pour JavaScript (limite l'impact d'une faille XSS) -->
+      <http-only>true</http-only>
+      <!-- Le drapeau "Secure" est ajouté automatiquement par Tomcat dès que la requête
+           arrive en HTTPS (proxy + RemoteIpValve, voir README). -->
+      <!-- SameSite=Lax : le cookie n'est pas envoyé lors des POST venant d'un autre site -->
+      <attribute>
+        <attribute-name>SameSite</attribute-name>
+        <attribute-value>Lax</attribute-value>
+      </attribute>
+    </cookie-config>
+    <!-- Identifiant de session uniquement par cookie (jamais dans l'URL) -->
+    <tracking-mode>COOKIE</tracking-mode>
+  </session-config>
+
+  <!-- ===== Filtres (ordre = ordre d'exécution) ===== -->
+
+  <!-- 1. En-têtes de sécurité : sur TOUT, y compris les pages d'erreur -->
+  <filter>
+    <filter-name>SecurityHeadersFilter</filter-name>
+    <filter-class>fr.exemple.webbase.filter.SecurityHeadersFilter</filter-class>
+  </filter>
+  <filter-mapping>
+    <filter-name>SecurityHeadersFilter</filter-name>
+    <url-pattern>/*</url-pattern>
+    <dispatcher>REQUEST</dispatcher>
+    <dispatcher>ERROR</dispatcher>
+  </filter-mapping>
+
+  <!-- 2. CSRF + contexte des pages -->
+  <filter>
+    <filter-name>CsrfFilter</filter-name>
+    <filter-class>fr.exemple.webbase.filter.CsrfFilter</filter-class>
+  </filter>
+  <filter-mapping>
+    <filter-name>CsrfFilter</filter-name>
+    <url-pattern>/*</url-pattern>
+    <dispatcher>REQUEST</dispatcher>
+  </filter-mapping>
+
+  <!-- 3. Authentification obligatoire pour ces URL (/admin/* exige en plus le rôle ADMIN) -->
+  <filter>
+    <filter-name>AuthFilter</filter-name>
+    <filter-class>fr.exemple.webbase.filter.AuthFilter</filter-class>
+  </filter>
+  <filter-mapping>
+    <filter-name>AuthFilter</filter-name>
+    <url-pattern>/notes</url-pattern>
+    <url-pattern>/admin/*</url-pattern>
+    <dispatcher>REQUEST</dispatcher>
+  </filter-mapping>
+
+  <!-- ===== Gestion des erreurs : tout passe par ErrorServlet (/error) ===== -->
+  <!-- Exceptions non rattrapées -->
+  <error-page>
+    <exception-type>java.lang.Throwable</exception-type>
+    <location>/error</location>
+  </error-page>
+  <!-- Tous les autres codes d'erreur HTTP (400, 403, 404, 405, 500...) -->
+  <error-page>
+    <location>/error</location>
+  </error-page>
+
+  <!-- ===== JSP ===== -->
+  <jsp-config>
+    <jsp-property-group>
+      <url-pattern>*.jsp</url-pattern>
+      <url-pattern>*.jspf</url-pattern>
+      <page-encoding>UTF-8</page-encoding>
+      <!-- Interdit les scriptlets Java (<% %>) dans les pages : la logique reste dans les classes -->
+      <scripting-invalid>true</scripting-invalid>
+    </jsp-property-group>
+  </jsp-config>
+
+</web-app>

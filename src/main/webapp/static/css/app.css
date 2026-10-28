@@ -1,0 +1,42 @@
+/* Feuille de style de WebBase. Aucun style "inline" dans les pages : la CSP les interdit. */
+:root {
+  --bg: #f4f6f8; --fg: #1d2733; --muted: #66727f; --card: #ffffff;
+  --primary: #1f6feb; --danger: #c62828; --border: #d5dbe1; --alert-bg: #fdecea;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12171d; --fg: #e6ebf0; --muted: #98a4b0; --card: #1b222b;
+    --primary: #5b9dff; --danger: #ef6a6a; --border: #323c47; --alert-bg: #3a1f1f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+.topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem;
+          padding: .75rem 1.25rem; background: var(--card); border-bottom: 1px solid var(--border); }
+.topbar nav { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.brand { font-weight: 700; font-size: 1.15rem; text-decoration: none; color: var(--primary); }
+a { color: var(--primary); }
+.card { max-width: 760px; margin: 1.5rem auto; padding: 1.25rem 1.5rem; background: var(--card);
+        border: 1px solid var(--border); border-radius: 8px; }
+.card.narrow { max-width: 420px; }
+h1 { margin-top: 0; font-size: 1.4rem; }
+h2 { font-size: 1.1rem; margin-top: 1.75rem; }
+label { display: block; margin: .75rem 0 .25rem; font-weight: 600; }
+input[type=text], input[type=password], textarea {
+  width: 100%; padding: .55rem .65rem; font: inherit; color: inherit; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 6px; }
+button { margin-top: 1rem; padding: .55rem 1.1rem; font: inherit; color: #fff; background: var(--primary);
+         border: 0; border-radius: 6px; cursor: pointer; }
+button.danger { margin: 0; background: var(--danger); padding: .3rem .75rem; font-size: .9rem; }
+button.link { margin: 0; padding: 0; color: var(--primary); background: none; text-decoration: underline; }
+form.inline { display: inline; }
+.alert { padding: .6rem .8rem; background: var(--alert-bg); border-left: 4px solid var(--danger); border-radius: 4px; }
+.muted { color: var(--muted); font-size: .9rem; }
+.notes { list-style: none; margin: 0; padding: 0; }
+.notes li { padding: .85rem 0; border-top: 1px solid var(--border); }
+.note-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.note-content { margin: .35rem 0 .6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .5rem; text-align: left; border-bottom: 1px solid var(--border); }
+.footer { text-align: center; padding: 1.5rem; color: var(--muted); font-size: .85rem; }

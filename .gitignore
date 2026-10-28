@@ -1,0 +1,22 @@
+# Compilation
+target/
+*.class
+*.war
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Secrets et fichiers locaux : ne jamais committer
+.env
+*.password
+webbase.xml
+db.password
+
+# Divers
+*.log
+.DS_Store

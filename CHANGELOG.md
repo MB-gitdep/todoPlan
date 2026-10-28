@@ -1,0 +1,43 @@
+# Journal des modifications
+
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
+Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.CORRECTIF`.
+
+- **MAJEUR** : changement incompatible (ex. évolution du schéma SQL nécessitant une migration manuelle) ;
+- **MINEUR** : nouvelle fonctionnalité compatible ;
+- **CORRECTIF** : correction de bug ou de sécurité.
+
+À chaque livraison : mettre à jour ce fichier, la version dans `pom.xml`, puis créer le tag git `vX.Y.Z`.
+
+## [Non publié]
+
+## [1.0.0] - 2026-10-28
+
+### Ajouté
+- Application web Java (Servlet 6 / JSP / JSTL) pour Tomcat 10.1, packagée en WAR.
+- Authentification par identifiant et mot de passe, avec rôles `USER` et `ADMIN`.
+- Gestion de notes personnelles (liste, ajout, suppression) avec plafond de 200 notes par utilisateur.
+- Page d'administration en lecture seule listant les comptes (`/admin/users`).
+- Point de santé `GET /health` (UP/DOWN) pour la supervision.
+- Persistance PostgreSQL via une ressource JNDI Tomcat (aucun secret dans le code ni dans le WAR).
+- Scripts Debian : `install.sh` (installation complète idempotente), `deploy.sh` (mise à jour),
+  `create-user.sh` (création / réinitialisation de compte).
+- Exemple de configuration nginx (proxy HTTPS) et modèle de contexte Tomcat dans `deploy/`.
+- Tests unitaires (hachage de mots de passe, limitation de tentatives, validation).
+- Documentation : `README.md` et `docs/CAHIER_DES_CHARGES.md`.
+
+### Sécurité
+- Mots de passe hachés en PBKDF2-HMAC-SHA256 (210 000 itérations, sel aléatoire), comparaison en temps constant.
+- Protection contre la force brute : 5 échecs maximum par couple (IP, identifiant) sur 15 minutes.
+- Protection CSRF par jeton de session sur toutes les requêtes non sûres.
+- Fixation de session évitée (nouvel identifiant à la connexion), cookie `HttpOnly` et `SameSite=Lax`,
+  identifiant de session jamais transmis dans l'URL, expiration après 30 minutes d'inactivité.
+- En-têtes HTTP de sécurité (CSP stricte sans script ni style inline, HSTS, `nosniff`, `frame-ancestors 'none'`...).
+- Requêtes SQL exclusivement paramétrées ; contrôle de propriété sur chaque accès aux notes.
+- Échappement systématique des sorties HTML (`<c:out>`), scriptlets Java interdits dans les JSP.
+- Journalisation assainie contre l'injection de lignes de log.
+- Compte SQL applicatif limité aux droits de lecture/écriture.
+
+### Gestion des erreurs
+- Hiérarchie d'exceptions (`AppException`, `ValidationException`, `DataAccessException`).
+- Page d'erreur centrale : aucun détail technique affiché, numéro d'incident corrélé aux journaux.

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Crée un compte WebBase, ou réinitialise le mot de passe / le rôle s'il existe déjà.
+#
+# Usage :   sudo ./scripts/create-user.sh <identifiant> [USER|ADMIN]
+# Exemple : sudo ./scripts/create-user.sh admin ADMIN
+#
+# Le mot de passe est saisi en mode masqué, transmis au hacheur Java par l'entrée standard
+# (jamais en argument de commande, visible dans "ps"), puis seule l'EMPREINTE est stockée.
+# =============================================================================
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DB_NAME="webbase"
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "Ce script doit être lancé en root : sudo $0 ..." >&2
+  exit 1
+fi
+
+USERNAME="${1:-}"
+ROLE="${2:-USER}"
+
+if ! [[ "$USERNAME" =~ ^[a-z0-9._-]{3,50}$ ]]; then
+  echo "Identifiant invalide : 3 à 50 caractères parmi a-z 0-9 . _ -  (minuscules)." >&2
+  exit 1
+fi
+if [ "$ROLE" != "USER" ] && [ "$ROLE" != "ADMIN" ]; then
+  echo "Rôle invalide : USER ou ADMIN." >&2
+  exit 1
+fi
+
+# Classes du hacheur : application déployée, sinon dossier de compilation local
+if [ -d /var/lib/tomcat10/webapps/webbase/WEB-INF/classes ]; then
+  CLASSES=/var/lib/tomcat10/webapps/webbase/WEB-INF/classes
+elif [ -d "$ROOT/target/classes" ]; then
+  CLASSES="$ROOT/target/classes"
+else
+  echo "Application non compilée : lancez d'abord scripts/deploy.sh." >&2
+  exit 1
+fi
+
+read -rsp "Mot de passe (12 caractères minimum) : " PASSWORD; echo
+read -rsp "Confirmez le mot de passe : " CONFIRM; echo
+
+if [ "$PASSWORD" != "$CONFIRM" ]; then
+  echo "Les mots de passe ne correspondent pas." >&2
+  exit 1
+fi
+if [ "${#PASSWORD}" -lt 12 ] || [ "${#PASSWORD}" -gt 128 ]; then
+  echo "Le mot de passe doit contenir entre 12 et 128 caractères." >&2
+  exit 1
+fi
+
+HASH="$(printf '%s\n' "$PASSWORD" | java -cp "$CLASSES" fr.exemple.webbase.security.PasswordHasher)"
+unset PASSWORD CONFIRM
+
+# Les valeurs sont passées comme variables psql (:'u' est entre quotes et échappé par psql) :
+# aucune injection SQL possible, même avec un identifiant ou une empreinte inattendus.
+runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d "$DB_NAME" \
+  -v u="$USERNAME" -v h="$HASH" -v r="$ROLE" <<'SQL'
+INSERT INTO app_user (username, password_hash, role)
+VALUES (:'u', :'h', :'r')
+ON CONFLICT (username) DO UPDATE
+  SET password_hash = EXCLUDED.password_hash,
+      role          = EXCLUDED.role,
+      enabled       = TRUE;
+SQL
+
+echo "Compte '${USERNAME}' (${ROLE}) créé ou mis à jour."
