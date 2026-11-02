@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | WebBase — socle d'application web Java sous Tomcat |
-| **Version du document** | 1.0 (alignée sur la version 1.0.1 de l'application) |
+| **Version du document** | 1.0 (alignée sur la version 1.0.2 de l'application) |
 | **Date** | 28 octobre 2026 |
 | **Statut** | Livré (voir §12 pour les évolutions prévues) |
 
@@ -96,7 +96,7 @@ les ressources JDBC sont toujours fermées (`try-with-resources`).
 | Id | Exigence |
 |---|---|
 | N1 | Environnement cible : Debian 12 ou 13, Tomcat 10.1, PostgreSQL du dépôt Debian, JDK ≥ 17 |
-| N2 | Installation complète par `sudo ./scripts/install.sh`, idempotent |
+| N2 | Installation complète par `sudo ./scripts/install.sh`, idempotent ; port Tomcat réglable (`TOMCAT_PORT`, 8081 par défaut), écoute locale uniquement |
 | N3 | Page de connexion et liste de notes servies en moins de 500 ms pour 20 utilisateurs simultanés (hors hachage, volontairement coûteux) |
 | N4 | Interface lisible sur mobile (responsive), mode sombre automatique, sans JavaScript |
 | N5 | Code commenté en français ; une classe = une responsabilité ; pas de dépendance superflue |

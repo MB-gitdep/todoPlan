@@ -25,7 +25,9 @@ sudo ./scripts/install.sh                      # paquets, base, Tomcat, compilat
 sudo ./scripts/create-user.sh admin ADMIN      # premier compte administrateur
 ```
 
-Puis ouvrir <http://localhost:8080/webbase/> (état : <http://localhost:8080/webbase/health>).
+Tomcat écoute sur **127.0.0.1:8081** (le port 8080 reste libre pour une autre application). Pour un autre port :
+`sudo TOMCAT_PORT=8082 ./scripts/install.sh` (le script refuse un port déjà occupé).
+Test depuis le serveur : <http://127.0.0.1:8081/webbase/health> ; en production, l'accès se fait par le proxy HTTPS (voir plus bas).
 
 Le script d'installation est idempotent : on peut le relancer. Il génère lui-même le mot de passe
 de la base (stocké dans `/etc/webbase/db.password`, lisible uniquement par root).
@@ -83,7 +85,7 @@ mvn test                 # tests seuls
 |---|---|
 | Journaux en direct | `journalctl -u tomcat10 -f` (et `/var/log/tomcat10/`) |
 | Redémarrer | `sudo systemctl restart tomcat10` |
-| Santé | `curl -i http://localhost:8080/webbase/health` |
+| Santé | `curl -i http://127.0.0.1:8081/webbase/health` |
 | Sauvegarde de la base | `sudo -u postgres pg_dump webbase \| gzip > webbase-$(date +%F).sql.gz` |
 | Restauration | `gunzip -c webbase-AAAA-MM-JJ.sql.gz \| sudo -u postgres psql webbase` |
 
@@ -102,8 +104,9 @@ Quand un utilisateur signale une erreur, il communique le **numéro d'incident**
      curl -i https://cv-mb.hd.free.fr/webbase/health      # attendu : 200 {"status":"UP"}
      ```
    - **nginx** : `deploy/nginx-webbase.conf` (certificat Let's Encrypt via `certbot`).
-2. **Connecteur local uniquement** : dans `/etc/tomcat10/server.xml`, sur le `<Connector port="8080" ...>`,
-   ajouter `address="127.0.0.1"` pour que seul le proxy puisse joindre Tomcat.
+2. **Connecteur local uniquement** : fait automatiquement par `install.sh` (`address="127.0.0.1"` et port 8081 sur le
+   connecteur HTTP de `/etc/tomcat10/server.xml`, sauvegarde dans `server.xml.orig-webbase`). Seul le proxy peut joindre Tomcat.
+   Si le port 8005 (arrêt de Tomcat) est aussi pris, modifier `<Server port="8005"` dans `server.xml`.
 3. **Masquer la version de Tomcat** : dans `server.xml`, dans le `<Host>`, ajouter  
    `<Valve className="org.apache.catalina.valves.ErrorReportValve" showReport="false" showServerInfo="false"/>`.
 4. **Pare-feu** : n'ouvrir que 80 et 443 (ex. `ufw allow 80,443/tcp`).
@@ -143,6 +146,7 @@ Ces points sont listés comme évolutions dans le cahier des charges.
 
 | Symptôme | Piste |
 |---|---|
+| Tomcat ne démarre pas (« Address already in use ») | un autre programme utilise le port : `sudo ss -ltnp \| grep :8081`, puis relancer `install.sh` avec `TOMCAT_PORT=...` |
 | `/health` renvoie 503 | PostgreSQL arrêté ou mot de passe désynchronisé → relancer `sudo ./scripts/install.sh` |
 | Erreur « Ressource JNDI introuvable » | `/etc/tomcat10/Catalina/localhost/webbase.xml` absent → relancer `install.sh` |
 | `ClassNotFoundException: org.postgresql.Driver` | lien du pilote manquant : `ls -l /usr/share/tomcat10/lib/postgresql.jar` |

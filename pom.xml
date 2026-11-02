@@ -11,7 +11,7 @@
   <groupId>fr.exemple</groupId>
   <artifactId>webbase</artifactId>
   <!-- Version unique de l'application : reprise dans le pied de page et le CHANGELOG -->
-  <version>1.0.1</version>
+  <version>1.0.2</version>
   <packaging>war</packaging>
   <name>WebBase</name>
   <description>Application web Java de base (Tomcat 10 / Debian) : authentification, notes, administration</description>

@@ -5,6 +5,9 @@
 # Usage (depuis la racine du projet) :   sudo ./scripts/install.sh
 #
 # Ce script est IDEMPOTENT : on peut le relancer sans danger (mise à jour comprise).
+# Port de Tomcat : 8081 par défaut (le 8080 est souvent pris par une autre application).
+# Pour en choisir un autre :   sudo TOMCAT_PORT=8082 ./scripts/install.sh
+# Tomcat n'écoute que sur 127.0.0.1 : seul le proxy Apache/nginx de la même machine le joint.
 # Il : 1) installe les paquets, 2) crée la base et un compte SQL aux droits minimaux,
 #      3) génère le mot de passe de la base (jamais affiché ni committé),
 #      4) configure Tomcat, 5) compile et déploie l'application.
@@ -14,6 +17,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DB_NAME="webbase"
 DB_USER="webbase"
+TOMCAT_PORT="${TOMCAT_PORT:-8081}"
+SERVER_XML="/etc/tomcat10/server.xml"
 SECRET_DIR="/etc/webbase"
 SECRET_FILE="${SECRET_DIR}/db.password"
 CONTEXT_FILE="/etc/tomcat10/Catalina/localhost/webbase.xml"
@@ -27,10 +32,26 @@ if ! grep -qiE '^(ID=debian|ID_LIKE=.*debian)' /etc/os-release; then
   echo "Attention : ce script est prévu pour Debian." >&2
 fi
 
+# Le port choisi ne doit pas être déjà utilisé par une autre application (sauf par Tomcat lui-même)
+if ss -ltnH "sport = :${TOMCAT_PORT}" 2>/dev/null | grep -q . \
+   && ! ss -ltnpH "sport = :${TOMCAT_PORT}" 2>/dev/null | grep -q java; then
+  echo "Le port ${TOMCAT_PORT} est déjà utilisé par une autre application." >&2
+  echo "Relancez avec un port libre :  sudo TOMCAT_PORT=8082 $0" >&2
+  exit 1
+fi
+
 echo "==> 1/5 Installation des paquets"
 apt-get update -qq
+
+# Empêche le démarrage automatique des services pendant l'installation : Tomcat démarrerait
+# sur son port par défaut (8080) avant qu'on l'ait reconfiguré, et entrerait en conflit.
+printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
+chmod +x /usr/sbin/policy-rc.d
+trap 'rm -f /usr/sbin/policy-rc.d' EXIT
 apt-get install -y --no-install-recommends \
   default-jdk-headless maven tomcat10 postgresql libpostgresql-jdbc-java openssl
+
+rm -f /usr/sbin/policy-rc.d
 
 # Le pilote JDBC doit être visible de Tomcat (la ressource JNDI est créée par Tomcat, pas par le WAR)
 ln -sf /usr/share/java/postgresql.jar /usr/share/tomcat10/lib/postgresql.jar
@@ -66,7 +87,15 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${DB_USER
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${DB_USER};
 SQL
 
-echo "==> 4/5 Configuration de Tomcat"
+echo "==> 4/5 Configuration de Tomcat (port ${TOMCAT_PORT}, accès local uniquement)"
+# Sauvegarde unique de server.xml, puis changement du port et de l'adresse d'écoute du connecteur HTTP
+[ -f "${SERVER_XML}.orig-webbase" ] || cp -p "$SERVER_XML" "${SERVER_XML}.orig-webbase"
+perl -0pi -e 's/<Connector port="\d+"(?: address="[^"]*")? protocol="HTTP\/1\.1"/<Connector port="'"${TOMCAT_PORT}"'" address="127.0.0.1" protocol="HTTP\/1.1"/' "$SERVER_XML"
+if ! grep -q "port=\"${TOMCAT_PORT}\" address=\"127.0.0.1\" protocol=\"HTTP/1.1\"" "$SERVER_XML"; then
+  echo "Impossible de modifier automatiquement ${SERVER_XML} : éditez le <Connector ... protocol=\"HTTP/1.1\"> à la main" >&2
+  echo "(port=\"${TOMCAT_PORT}\" address=\"127.0.0.1\") puis relancez ce script." >&2
+  exit 1
+fi
 install -d /etc/tomcat10/Catalina/localhost
 umask 027
 sed "s|@DB_PASSWORD@|${DB_PASSWORD}|" "$ROOT/deploy/webbase-context.xml.template" > "$CONTEXT_FILE"
@@ -80,14 +109,14 @@ cat <<MSG
 
 Installation terminée.
 
-  Application : http://localhost:8080/webbase/
-  Santé       : http://localhost:8080/webbase/health
+  Application : http://127.0.0.1:${TOMCAT_PORT}/webbase/  (depuis ce serveur)
+  Santé       : http://127.0.0.1:${TOMCAT_PORT}/webbase/health
 
 Étape suivante : créer le premier compte administrateur :
   sudo ${ROOT}/scripts/create-user.sh admin ADMIN
 
 Recommandations de production (voir README.md) :
   - mettre un proxy HTTPS devant Tomcat (deploy/nginx-webbase.conf) ;
-  - limiter le connecteur Tomcat à 127.0.0.1 ;
+  - le proxy doit pointer vers le port ${TOMCAT_PORT} (deploy/apache-webbase.conf) ;
   - supprimer les applications d'exemple de Tomcat si présentes.
 MSG
