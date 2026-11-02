@@ -92,9 +92,16 @@ Quand un utilisateur signale une erreur, il communique le **numéro d'incident**
 
 ## Production : HTTPS et durcissement
 
-1. **HTTPS obligatoire** : placer nginx devant Tomcat avec `deploy/nginx-webbase.conf`
-   (certificat Let's Encrypt via `certbot`). Tant que le trafic n'arrive pas en HTTPS,
+1. **HTTPS obligatoire** : placer un proxy inverse devant Tomcat. Tant que le trafic n'arrive pas en HTTPS,
    le cookie de session n'a pas le drapeau `Secure` et l'en-tête HSTS n'est pas envoyé.
+   - **Apache** (cas de `https://cv-mb.hd.free.fr/webbase/`) : voir `deploy/apache-webbase.conf`.
+     ```bash
+     sudo a2enmod proxy proxy_http headers
+     # coller le contenu de deploy/apache-webbase.conf dans le <VirtualHost *:443> existant, avant les règles WordPress
+     sudo apache2ctl configtest && sudo systemctl reload apache2
+     curl -i https://cv-mb.hd.free.fr/webbase/health      # attendu : 200 {"status":"UP"}
+     ```
+   - **nginx** : `deploy/nginx-webbase.conf` (certificat Let's Encrypt via `certbot`).
 2. **Connecteur local uniquement** : dans `/etc/tomcat10/server.xml`, sur le `<Connector port="8080" ...>`,
    ajouter `address="127.0.0.1"` pour que seul le proxy puisse joindre Tomcat.
 3. **Masquer la version de Tomcat** : dans `server.xml`, dans le `<Host>`, ajouter  

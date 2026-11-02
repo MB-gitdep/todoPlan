@@ -11,6 +11,15 @@ Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.COR
 
 ## [Non publié]
 
+## [1.0.1] - 2026-10-29
+
+### Ajouté
+- `deploy/apache-webbase.conf` : configuration Apache (proxy inverse HTTPS) pour publier l'application
+  sous `https://cv-mb.hd.free.fr/webbase/` derrière un Apache existant.
+
+### Modifié
+- README : procédure Apache ajoutée au chapitre « Production ».
+
 ## [1.0.0] - 2026-10-28
 
 ### Ajouté
