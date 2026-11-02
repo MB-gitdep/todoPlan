@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | WebBase — socle d'application web Java sous Tomcat |
-| **Version du document** | 1.0 (alignée sur la version 1.0.0 de l'application) |
+| **Version du document** | 1.0 (alignée sur la version 1.0.1 de l'application) |
 | **Date** | 28 octobre 2026 |
 | **Statut** | Livré (voir §12 pour les évolutions prévues) |
 
@@ -65,7 +65,7 @@ Mesure rattachée aux catégories de l'OWASP Top 10 (2021).
 | S1 | Contrôle d'accès « refus par défaut » | `AuthFilter` ; zone `/admin/*` réservée au rôle ADMIN | A01 |
 | S2 | Un utilisateur n'accède qu'à ses données | Filtre `owner_id` dans chaque requête de `NoteDao` | A01 |
 | S3 | Mots de passe jamais stockés en clair | PBKDF2-HMAC-SHA256, 210 000 itérations, sel aléatoire | A02 |
-| S4 | Transport chiffré | HTTPS via proxy nginx ; HSTS ; cookie `Secure` | A02 |
+| S4 | Transport chiffré | HTTPS via proxy inverse (Apache ou nginx) ; HSTS ; cookie `Secure` | A02 |
 | S5 | Pas d'injection SQL | `PreparedStatement` exclusivement | A03 |
 | S6 | Pas de XSS | `<c:out>` ; CSP sans inline ; scriptlets interdits | A03 |
 | S7 | Protection CSRF | Jeton de session sur tout POST ; `SameSite=Lax` | A01 |
@@ -107,7 +107,7 @@ les ressources JDBC sont toujours fermées (`try-with-resources`).
 ## 7. Architecture
 
 ```
-Navigateur ──HTTPS──▶ nginx ──HTTP local──▶ Tomcat 10.1 ── JNDI/JDBC ──▶ PostgreSQL
+Navigateur ──HTTPS──▶ Apache/nginx ──HTTP local──▶ Tomcat 10.1 ── JNDI/JDBC ──▶ PostgreSQL
                                              └─ webbase.war
                                                 Filtres : SecurityHeaders → Csrf → Auth
                                                 Servlets : Login · Logout · Notes · AdminUsers · Health · Error
