@@ -90,7 +90,9 @@ SQL
 echo "==> 4/5 Configuration de Tomcat (port ${TOMCAT_PORT}, accès local uniquement)"
 # Sauvegarde unique de server.xml, puis changement du port et de l'adresse d'écoute du connecteur HTTP
 [ -f "${SERVER_XML}.orig-webbase" ] || cp -p "$SERVER_XML" "${SERVER_XML}.orig-webbase"
-perl -0pi -e 's/<Connector port="\d+"(?: address="[^"]*")? protocol="HTTP\/1\.1"/<Connector port="'"${TOMCAT_PORT}"'" address="127.0.0.1" protocol="HTTP\/1.1"/' "$SERVER_XML"
+# On reconstruit le connecteur HTTP/1.1 : tout attribut "address" existant (ajouté à la main, par exemple)
+# est retiré avant d'ajouter le nôtre, pour ne jamais avoir deux "address" (Tomcat refuserait de démarrer).
+TOMCAT_PORT="$TOMCAT_PORT" perl -0pi -e 's/<Connector port="\d+"((?:[^>]*?)\bprotocol="HTTP\/1\.1"[^>]*)>/my $r = $1; $r =~ s{\s+address="[^"]*"}{}g; "<Connector port=\"$ENV{TOMCAT_PORT}\" address=\"127.0.0.1\"$r>"/e' "$SERVER_XML"
 if ! grep -q "port=\"${TOMCAT_PORT}\" address=\"127.0.0.1\" protocol=\"HTTP/1.1\"" "$SERVER_XML"; then
   echo "Impossible de modifier automatiquement ${SERVER_XML} : éditez le <Connector ... protocol=\"HTTP/1.1\"> à la main" >&2
   echo "(port=\"${TOMCAT_PORT}\" address=\"127.0.0.1\") puis relancez ce script." >&2

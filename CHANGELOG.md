@@ -11,6 +11,13 @@ Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.COR
 
 ## [Non publié]
 
+## [1.0.4] - 2026-11-02
+
+### Corrigé
+- `install.sh` : si le connecteur HTTP de `server.xml` avait déjà un attribut `address` (ajouté à la main),
+  le script en ajoutait un second et Tomcat refusait de démarrer. Le connecteur est maintenant reconstruit
+  proprement (un seul `address`), et la commande reste idempotente.
+
 ## [1.0.3] - 2026-11-02
 
 ### Modifié

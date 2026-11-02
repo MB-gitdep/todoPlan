@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | WebBase — socle d'application web Java sous Tomcat |
-| **Version du document** | 1.0 (alignée sur la version 1.0.3 de l'application) |
+| **Version du document** | 1.0 (alignée sur la version 1.0.4 de l'application) |
 | **Date** | 28 octobre 2026 |
 | **Statut** | Livré (voir §12 pour les évolutions prévues) |
 

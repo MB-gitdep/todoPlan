@@ -146,6 +146,7 @@ Ces points sont listés comme évolutions dans le cahier des charges.
 
 | Symptôme | Piste |
 |---|---|
+| Tomcat ne démarre pas, `journalctl -u tomcat10` parle de `server.xml` | restaurer la sauvegarde `/etc/tomcat10/server.xml.orig-webbase` puis relancer `install.sh` |
 | Tomcat ne démarre pas (« Address already in use ») | un autre programme utilise le port : `sudo ss -ltnp \| grep :18080`, puis relancer `install.sh` avec `TOMCAT_PORT=...` |
 | `/health` renvoie 503 | PostgreSQL arrêté ou mot de passe désynchronisé → relancer `sudo ./scripts/install.sh` |
 | Erreur « Ressource JNDI introuvable » | `/etc/tomcat10/Catalina/localhost/webbase.xml` absent → relancer `install.sh` |
