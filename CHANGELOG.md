@@ -11,6 +11,14 @@ Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.COR
 
 ## [Non publié]
 
+## [1.0.2] - 2026-11-02
+
+### Modifié
+- Port de Tomcat par défaut : **8081** au lieu de 8080 (déjà utilisé par une autre application). Réglable avec `TOMCAT_PORT`.
+- `install.sh` configure lui-même le connecteur Tomcat (port + écoute sur 127.0.0.1, sauvegarde de `server.xml`),
+  refuse un port déjà occupé et empêche Tomcat de démarrer sur 8080 pendant l'installation.
+- Configurations Apache et nginx, README : proxy vers le port 8081.
+
 ## [1.0.1] - 2026-10-29
 
 ### Ajouté
