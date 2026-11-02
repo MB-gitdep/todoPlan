@@ -5,8 +5,8 @@
 # Usage (depuis la racine du projet) :   sudo ./scripts/install.sh
 #
 # Ce script est IDEMPOTENT : on peut le relancer sans danger (mise à jour comprise).
-# Port de Tomcat : 8081 par défaut (le 8080 est souvent pris par une autre application).
-# Pour en choisir un autre :   sudo TOMCAT_PORT=8082 ./scripts/install.sh
+# Port de Tomcat : 18080 par défaut (le 8080 est souvent pris par une autre application).
+# Pour en choisir un autre :   sudo TOMCAT_PORT=18081 ./scripts/install.sh
 # Tomcat n'écoute que sur 127.0.0.1 : seul le proxy Apache/nginx de la même machine le joint.
 # Il : 1) installe les paquets, 2) crée la base et un compte SQL aux droits minimaux,
 #      3) génère le mot de passe de la base (jamais affiché ni committé),
@@ -17,7 +17,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DB_NAME="webbase"
 DB_USER="webbase"
-TOMCAT_PORT="${TOMCAT_PORT:-8081}"
+TOMCAT_PORT="${TOMCAT_PORT:-18080}"
 SERVER_XML="/etc/tomcat10/server.xml"
 SECRET_DIR="/etc/webbase"
 SECRET_FILE="${SECRET_DIR}/db.password"
@@ -36,7 +36,7 @@ fi
 if ss -ltnH "sport = :${TOMCAT_PORT}" 2>/dev/null | grep -q . \
    && ! ss -ltnpH "sport = :${TOMCAT_PORT}" 2>/dev/null | grep -q java; then
   echo "Le port ${TOMCAT_PORT} est déjà utilisé par une autre application." >&2
-  echo "Relancez avec un port libre :  sudo TOMCAT_PORT=8082 $0" >&2
+  echo "Relancez avec un port libre :  sudo TOMCAT_PORT=18081 $0" >&2
   exit 1
 fi
 

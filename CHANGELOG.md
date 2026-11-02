@@ -11,6 +11,11 @@ Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.COR
 
 ## [Non publié]
 
+## [1.0.3] - 2026-11-02
+
+### Modifié
+- Port de Tomcat par défaut : **18080** (au lieu de 8081). Les configurations Apache et nginx pointent vers ce port.
+
 ## [1.0.2] - 2026-11-02
 
 ### Modifié
