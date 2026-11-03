@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Crée un compte WebBase, ou réinitialise le mot de passe / le rôle s'il existe déjà.
+# Crée un compte todoPlan, ou réinitialise le mot de passe / le rôle s'il existe déjà.
 #
 # Usage :   sudo ./scripts/create-user.sh <identifiant> [USER|ADMIN]
 # Exemple : sudo ./scripts/create-user.sh admin ADMIN
@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DB_NAME="webbase"
+DB_NAME="todoplan"
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "Ce script doit être lancé en root : sudo $0 ..." >&2
@@ -31,8 +31,8 @@ if [ "$ROLE" != "USER" ] && [ "$ROLE" != "ADMIN" ]; then
 fi
 
 # Classes du hacheur : application déployée, sinon dossier de compilation local
-if [ -d /var/lib/tomcat10/webapps/webbase/WEB-INF/classes ]; then
-  CLASSES=/var/lib/tomcat10/webapps/webbase/WEB-INF/classes
+if [ -d /var/lib/tomcat10/webapps/todoplan/WEB-INF/classes ]; then
+  CLASSES=/var/lib/tomcat10/webapps/todoplan/WEB-INF/classes
 elif [ -d "$ROOT/target/classes" ]; then
   CLASSES="$ROOT/target/classes"
 else
@@ -52,7 +52,7 @@ if [ "${#PASSWORD}" -lt 12 ] || [ "${#PASSWORD}" -gt 128 ]; then
   exit 1
 fi
 
-HASH="$(printf '%s\n' "$PASSWORD" | java -cp "$CLASSES" fr.exemple.webbase.security.PasswordHasher)"
+HASH="$(printf '%s\n' "$PASSWORD" | java -cp "$CLASSES" fr.exemple.todoplan.security.PasswordHasher)"
 unset PASSWORD CONFIRM
 
 # Les valeurs sont passées comme variables psql (:'u' est entre quotes et échappé par psql) :

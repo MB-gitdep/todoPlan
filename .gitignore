@@ -14,7 +14,7 @@ target/
 # Secrets et fichiers locaux : ne jamais committer
 .env
 *.password
-webbase.xml
+todoplan.xml
 db.password
 
 # Divers

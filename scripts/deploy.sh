@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Compile WebBase (tests inclus) et déploie le WAR dans Tomcat.
+# Compile todoPlan (tests inclus) et déploie le WAR dans Tomcat.
 # Usage :   sudo ./scripts/deploy.sh      (mise à jour après un git pull)
 # Les tests unitaires s'exécutent pendant "mvn package" : s'ils échouent, rien n'est déployé.
 # =============================================================================
@@ -24,7 +24,7 @@ else
   mvn -B -q clean package
 fi
 
-install -o root -g tomcat -m 640 target/webbase.war "${WEBAPPS}/webbase.war"
+install -o root -g tomcat -m 640 target/todoplan.war "${WEBAPPS}/todoplan.war"
 systemctl restart tomcat10
 
-echo "WebBase déployé. Journaux : journalctl -u tomcat10 -f"
+echo "todoPlan déployé. Journaux : journalctl -u tomcat10 -f"

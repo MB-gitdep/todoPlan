@@ -1,36 +1,58 @@
-# WebBase
+# todoPlan
 
-Application web Java **de base** (authentification, notes personnelles, administration),
-prête à être installée sur **Debian 12 ou 13** avec **Tomcat 10.1** et **PostgreSQL**.
-Elle sert de socle propre : sécurité, gestion des erreurs, journalisation, déploiement et
-documentation sont déjà en place.
+Application web Java de **gestion de projets et de tâches avec agenda**, prête à être installée sur
+**Debian 12 ou 13** avec **Tomcat 10.1** et **PostgreSQL**. (Ancien nom : WebBase.)
 
 | Élément | Choix |
 |---|---|
-| Langage / build | Java 17+ (testé avec le JDK par défaut de Debian), Maven |
+| Langage / build | Java 17+ (JDK par défaut de Debian), Maven |
 | Serveur | Tomcat 10.1 (paquet Debian `tomcat10`, Jakarta EE 10) |
 | Web | Servlets 6, JSP + JSTL, CSS sans JavaScript |
 | Base de données | PostgreSQL, accès JDBC via pool JNDI de Tomcat |
 | Journalisation | `java.util.logging` (reprise par Tomcat → `journalctl`) |
-| Tests | JUnit 5 |
+| Tests | JUnit 5 (38 tests) |
 
-La spécification complète est dans [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md),
-l'historique des versions dans [`CHANGELOG.md`](CHANGELOG.md).
+Spécification : [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md) · Historique : [`CHANGELOG.md`](CHANGELOG.md)
+
+## Fonctionnalités
+
+- **Projets** : statut, couleur, dates de début et de fin prévue, avancement (tâches terminées / tâches totales).
+- **Tâches** : projet, statut (à faire, en cours, bloquée, terminée), priorité, début, fin prévue, fin réelle
+  (posée automatiquement à la clôture), estimation en heures, retard calculé.
+- **Étapes** : chaque tâche se découpe en étapes avec leur échéance ; l'avancement de la tâche en découle.
+- **Agenda** : vues mois et semaine (début, étapes, fin prévue de chaque tâche), filtre par projet,
+  navigation, liste de jours sur mobile, **export `.ics`** vers un autre agenda.
+- **Tableau de bord** : compteurs, tâches en retard, échéances des 14 prochains jours, projets en cours.
+- **Comptes** : connexion, rôles `USER` / `ADMIN`, liste des utilisateurs pour l'administrateur.
+- Chacun ne voit et ne modifie que ses propres projets et tâches.
 
 ## Installation rapide (Debian)
 
 ```bash
-git clone <url-du-depot> webbase && cd webbase
-sudo ./scripts/install.sh                      # paquets, base, Tomcat, compilation, déploiement
-sudo ./scripts/create-user.sh admin ADMIN      # premier compte administrateur
+tar xzf todoplan-2.0.0.tar.gz && cd todoplan      # ou : git clone <url-du-depot> todoplan && cd todoplan
+sudo ./scripts/install.sh                         # paquets, base, Tomcat, compilation, déploiement
+sudo ./scripts/create-user.sh admin ADMIN         # premier compte administrateur
 ```
 
 Tomcat écoute sur **127.0.0.1:18080** (le port 8080 reste libre pour une autre application). Pour un autre port :
 `sudo TOMCAT_PORT=18081 ./scripts/install.sh` (le script refuse un port déjà occupé).
-Test depuis le serveur : <http://127.0.0.1:18080/webbase/health> ; en production, l'accès se fait par le proxy HTTPS (voir plus bas).
+Test depuis le serveur : <http://127.0.0.1:18080/todoplan/health> ; en production, l'accès se fait par le proxy HTTPS
+(voir plus bas). Le script est idempotent : on peut le relancer. Il génère lui-même le mot de passe de la base
+(`/etc/todoplan/db.password`, lisible uniquement par root).
 
-Le script d'installation est idempotent : on peut le relancer. Il génère lui-même le mot de passe
-de la base (stocké dans `/etc/webbase/db.password`, lisible uniquement par root).
+## Migration depuis WebBase
+
+Si WebBase (version 1.x) est déjà installé sur le serveur, todoPlan s'installe **à côté** (autre base, autre adresse) :
+
+```bash
+sudo ./scripts/install.sh                          # installe todoPlan, WebBase reste en place
+sudo ./scripts/migrate-from-webbase.sh             # copie les comptes et transforme les notes en tâches
+# ... vérifier todoPlan : connexion, tâches ...
+sudo ./scripts/migrate-from-webbase.sh --purge-old # supprime WebBase (confirmation « SUPPRIMER » demandée)
+```
+
+Les mots de passe sont repris tels quels (déjà hachés). Les anciennes notes deviennent des tâches « à faire » sans
+projet. N'oubliez pas de remplacer le bloc `/webbase` d'Apache par celui de `deploy/apache-todoplan.conf`.
 
 ## Mise à jour
 
@@ -44,38 +66,49 @@ Si la compilation ou un test échoue, **rien n'est déployé**.
 ## Structure du projet
 
 ```
-webbase/
+todoplan/
 ├── pom.xml                         build Maven (WAR)
 ├── CHANGELOG.md                    historique des versions
 ├── docs/CAHIER_DES_CHARGES.md      spécification du projet
 ├── db/schema.sql                   schéma PostgreSQL (rejouable)
 ├── deploy/
-│   ├── webbase-context.xml.template  ressource JNDI + RemoteIpValve pour Tomcat
-│   └── nginx-webbase.conf            exemple de proxy HTTPS
+│   ├── todoplan-context.xml.template  ressource JNDI + RemoteIpValve pour Tomcat
+│   ├── apache-todoplan.conf           proxy inverse Apache (https://exemple.org/todoplan/)
+│   └── nginx-todoplan.conf            variante nginx
 ├── scripts/
 │   ├── install.sh                  installation complète
 │   ├── deploy.sh                   compilation + déploiement
-│   └── create-user.sh              création / réinitialisation d'un compte
+│   ├── create-user.sh              création / réinitialisation d'un compte
+│   └── migrate-from-webbase.sh     reprise des données de WebBase
 └── src/
-    ├── main/java/fr/exemple/webbase/
-    │   ├── servlet/    contrôleurs (login, logout, notes, admin, health, error)
+    ├── main/java/fr/exemple/todoplan/
+    │   ├── servlet/    contrôleurs (tableau de bord, projets, tâches, agenda, login, admin, health, error)
     │   ├── filter/     en-têtes de sécurité, CSRF, authentification
     │   ├── security/   hachage, jetons CSRF, limitation de tentatives, sessions
-    │   ├── dao/        accès SQL (requêtes paramétrées)
-    │   ├── db/         accès au pool JNDI
-    │   ├── model/      objets métier immuables
+    │   ├── dao/        accès SQL (requêtes paramétrées, filtrées par propriétaire)
+    │   ├── service/    grille d'agenda, export iCalendar (sans accès base : testables seuls)
+    │   ├── model/      objets métier immuables, énumérations (statuts, priorités, couleurs)
     │   ├── exception/  AppException, ValidationException, DataAccessException
     │   ├── util/       validation, journalisation sûre, dates
+    │   ├── db/         accès au pool JNDI
     │   └── listener/   démarrage / arrêt
-    ├── main/webapp/    JSP (WEB-INF/jsp), fragments, CSS, web.xml
+    ├── main/webapp/    JSP (WEB-INF/jsp), balises réutilisables (WEB-INF/tags), CSS, web.xml
     └── test/java/      tests unitaires
 ```
+
+## Apparence : s'accorder aux autres applications
+
+Toutes les couleurs, la police et les arrondis sont des **variables CSS** dans un seul fichier :
+`src/main/webapp/static/css/theme.css`. Pour reprendre exactement la charte de vos autres applications,
+remplacez les valeurs de ce fichier (ou copiez-y vos propres variables), puis `sudo ./scripts/deploy.sh`.
+`app.css` (mise en page) n'utilise que ces variables. Les couleurs de projet (`.c-cyan`, `.c-violet`...) sont en
+tête de `app.css`. Aucun style « inline » : la politique de sécurité du site les interdit.
 
 ## Compiler et tester à la main
 
 ```bash
 sudo apt install default-jdk-headless maven
-mvn clean package        # produit target/webbase.war (tests inclus)
+mvn clean package        # produit target/todoplan.war (tests inclus)
 mvn test                 # tests seuls
 ```
 
@@ -85,27 +118,27 @@ mvn test                 # tests seuls
 |---|---|
 | Journaux en direct | `journalctl -u tomcat10 -f` (et `/var/log/tomcat10/`) |
 | Redémarrer | `sudo systemctl restart tomcat10` |
-| Santé | `curl -i http://127.0.0.1:18080/webbase/health` |
-| Sauvegarde de la base | `sudo -u postgres pg_dump webbase \| gzip > webbase-$(date +%F).sql.gz` |
-| Restauration | `gunzip -c webbase-AAAA-MM-JJ.sql.gz \| sudo -u postgres psql webbase` |
+| Santé | `curl -i http://127.0.0.1:18080/todoplan/health` |
+| Sauvegarde de la base | `sudo -u postgres pg_dump todoplan \| gzip > todoplan-$(date +%F).sql.gz` |
+| Restauration | `gunzip -c todoplan-AAAA-MM-JJ.sql.gz \| sudo -u postgres psql todoplan` |
 
-Quand un utilisateur signale une erreur, il communique le **numéro d'incident** affiché
-(8 caractères) ; la ligne `Incident xxxxxxxx` dans les journaux contient le détail technique.
+Quand un utilisateur signale une erreur, il communique le **numéro d'incident** affiché (8 caractères) ;
+la ligne `Incident xxxxxxxx` dans les journaux contient le détail technique.
 
 ## Production : HTTPS et durcissement
 
 1. **HTTPS obligatoire** : placer un proxy inverse devant Tomcat. Tant que le trafic n'arrive pas en HTTPS,
    le cookie de session n'a pas le drapeau `Secure` et l'en-tête HSTS n'est pas envoyé.
-   - **Apache** (cas de `https://exemple.org/webbase/`) : voir `deploy/apache-webbase.conf`.
+   - **Apache** (`https://exemple.org/todoplan/`) : voir `deploy/apache-todoplan.conf`.
      ```bash
      sudo a2enmod proxy proxy_http headers
-     # coller le contenu de deploy/apache-webbase.conf dans le <VirtualHost *:443> existant, avant les règles WordPress
+     # coller le contenu de deploy/apache-todoplan.conf dans le <VirtualHost *:443> existant, avant les règles WordPress
      sudo apache2ctl configtest && sudo systemctl reload apache2
-     curl -i https://exemple.org/webbase/health      # attendu : 200 {"status":"UP"}
+     curl -i https://exemple.org/todoplan/health      # attendu : 200 {"status":"UP"}
      ```
-   - **nginx** : `deploy/nginx-webbase.conf` (certificat Let's Encrypt via `certbot`).
+   - **nginx** : `deploy/nginx-todoplan.conf` (certificat Let's Encrypt via `certbot`).
 2. **Connecteur local uniquement** : fait automatiquement par `install.sh` (`address="127.0.0.1"` et port 18080 sur le
-   connecteur HTTP de `/etc/tomcat10/server.xml`, sauvegarde dans `server.xml.orig-webbase`). Seul le proxy peut joindre Tomcat.
+   connecteur HTTP de `/etc/tomcat10/server.xml`, sauvegarde dans `server.xml.orig-todoplan`). Seul le proxy peut joindre Tomcat.
    Si le port 8005 (arrêt de Tomcat) est aussi pris, modifier `<Server port="8005"` dans `server.xml`.
 3. **Masquer la version de Tomcat** : dans `server.xml`, dans le `<Host>`, ajouter  
    `<Valve className="org.apache.catalina.valves.ErrorReportValve" showReport="false" showServerInfo="false"/>`.
@@ -119,36 +152,39 @@ Quand un utilisateur signale une erreur, il communique le **numéro d'incident**
 |---|---|
 | Mots de passe volés | PBKDF2-HMAC-SHA256, 210 000 itérations, sel unique |
 | Force brute | 5 échecs / 15 min par (IP, identifiant), messages d'erreur identiques, temps de réponse égalisé |
-| Injection SQL | `PreparedStatement` partout |
-| XSS | `<c:out>` partout, CSP sans script ni style inline, scriptlets interdits |
+| Injection SQL | `PreparedStatement` partout ; statuts, priorités, couleurs, tris : listes fermées |
+| XSS | `<c:out>` partout, CSP sans script ni style inline, scriptlets interdits dans les JSP |
 | CSRF | jeton par session sur tout POST, cookie `SameSite=Lax` |
 | Vol / fixation de session | cookie `HttpOnly`, nouvel identifiant à la connexion, jamais dans l'URL |
-| Accès aux données d'autrui (IDOR) | chaque requête filtre sur le propriétaire |
+| Accès aux données d'autrui (IDOR) | chaque requête filtre sur le propriétaire (étapes : via leur tâche) ; projet choisi vérifié |
 | Clickjacking, sniffing | `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff` |
 | Fuite d'informations | pages d'erreur neutres, pas de pile d'appels, accès `/WEB-INF` impossible |
-| Secrets | mot de passe SQL hors du code et du WAR (`/etc/tomcat10/Catalina/localhost/webbase.xml`, 640) |
+| Secrets | mot de passe SQL hors du code et du WAR (`/etc/tomcat10/Catalina/localhost/todoplan.xml`, 640) |
 | Compte SQL compromis | droits limités à SELECT / INSERT / UPDATE / DELETE |
-| Log injection | valeurs utilisateur assainies avant journalisation |
+| Log injection, injection iCalendar | valeurs utilisateur assainies avant journalisation et avant export `.ics` |
+| Abus de volume | plafonds : 100 projets, 2000 tâches, 50 étapes par tâche |
 
 **Limites connues** : le limiteur de tentatives est en mémoire (une seule instance Tomcat) ; un compte
-désactivé en base reste connecté jusqu'à l'expiration de sa session ; pas d'authentification à deux facteurs.
-Ces points sont listés comme évolutions dans le cahier des charges.
+désactivé en base reste connecté jusqu'à l'expiration de sa session ; pas d'authentification à deux facteurs ;
+les projets et tâches sont personnels (pas de partage entre utilisateurs) ; l'export `.ics` est un téléchargement
+manuel (pas d'abonnement automatique d'un agenda externe). Voir les évolutions dans le cahier des charges.
 
 ## Travailler avec git
 
 - Branche `main` : toujours stable et déployable. Une branche par évolution (`feature/...`, `fix/...`).
-- Messages de commit courts, à l'impératif, en français (ex. `Ajoute la recherche de notes`).
+- Messages de commit courts, à l'impératif, en français (ex. `Ajoute la recherche de tâches`).
 - Pour chaque livraison : mettre à jour `CHANGELOG.md` et la `<version>` du `pom.xml`, committer,
-  puis `git tag -a v1.1.0 -m "Version 1.1.0"` et `git push --tags`.
+  puis `git tag -a v2.1.0 -m "Version 2.1.0"` et `git push --tags`.
 - Ne jamais committer de secret : `.gitignore` exclut déjà les fichiers sensibles courants.
 
 ## Dépannage
 
 | Symptôme | Piste |
 |---|---|
-| Tomcat ne démarre pas, `journalctl -u tomcat10` parle de `server.xml` | restaurer la sauvegarde `/etc/tomcat10/server.xml.orig-webbase` puis relancer `install.sh` |
+| Tomcat ne démarre pas, `journalctl -u tomcat10` parle de `server.xml` | restaurer la sauvegarde `/etc/tomcat10/server.xml.orig-todoplan` puis relancer `install.sh` |
 | Tomcat ne démarre pas (« Address already in use ») | un autre programme utilise le port : `sudo ss -ltnp \| grep :18080`, puis relancer `install.sh` avec `TOMCAT_PORT=...` |
 | `/health` renvoie 503 | PostgreSQL arrêté ou mot de passe désynchronisé → relancer `sudo ./scripts/install.sh` |
-| Erreur « Ressource JNDI introuvable » | `/etc/tomcat10/Catalina/localhost/webbase.xml` absent → relancer `install.sh` |
+| Erreur « Ressource JNDI introuvable » | `/etc/tomcat10/Catalina/localhost/todoplan.xml` absent → relancer `install.sh` |
 | `ClassNotFoundException: org.postgresql.Driver` | lien du pilote manquant : `ls -l /usr/share/tomcat10/lib/postgresql.jar` |
+| 503 d'Apache sur `/todoplan/` | Tomcat arrêté ou mauvais port dans `apache-todoplan.conf` : tester `curl -i http://127.0.0.1:18080/todoplan/health` |
 | 403 après un long moment sur une page | session expirée : recharger la page |

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Descripteur de déploiement de WebBase (Servlet 6.0 / Jakarta EE 10 / Tomcat 10.1).
+  Descripteur de déploiement de todoPlan (Servlet 6.0 / Jakarta EE 10 / Tomcat 10.1).
   Les servlets sont déclarées par annotations (@WebServlet) dans le code ;
   les FILTRES sont déclarés ici car l'ORDRE d'exécution n'est garanti que par web.xml.
 -->
@@ -9,7 +9,7 @@
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
 
-  <display-name>WebBase</display-name>
+  <display-name>todoPlan</display-name>
 
   <!-- ===== Session ===== -->
   <session-config>
@@ -35,7 +35,7 @@
   <!-- 1. En-têtes de sécurité : sur TOUT, y compris les pages d'erreur -->
   <filter>
     <filter-name>SecurityHeadersFilter</filter-name>
-    <filter-class>fr.exemple.webbase.filter.SecurityHeadersFilter</filter-class>
+    <filter-class>fr.exemple.todoplan.filter.SecurityHeadersFilter</filter-class>
   </filter>
   <filter-mapping>
     <filter-name>SecurityHeadersFilter</filter-name>
@@ -47,7 +47,7 @@
   <!-- 2. CSRF + contexte des pages -->
   <filter>
     <filter-name>CsrfFilter</filter-name>
-    <filter-class>fr.exemple.webbase.filter.CsrfFilter</filter-class>
+    <filter-class>fr.exemple.todoplan.filter.CsrfFilter</filter-class>
   </filter>
   <filter-mapping>
     <filter-name>CsrfFilter</filter-name>
@@ -58,11 +58,17 @@
   <!-- 3. Authentification obligatoire pour ces URL (/admin/* exige en plus le rôle ADMIN) -->
   <filter>
     <filter-name>AuthFilter</filter-name>
-    <filter-class>fr.exemple.webbase.filter.AuthFilter</filter-class>
+    <filter-class>fr.exemple.todoplan.filter.AuthFilter</filter-class>
   </filter>
   <filter-mapping>
     <filter-name>AuthFilter</filter-name>
-    <url-pattern>/notes</url-pattern>
+    <url-pattern>/dashboard</url-pattern>
+    <url-pattern>/projects</url-pattern>
+    <url-pattern>/project</url-pattern>
+    <url-pattern>/tasks</url-pattern>
+    <url-pattern>/task</url-pattern>
+    <url-pattern>/agenda</url-pattern>
+    <url-pattern>/agenda.ics</url-pattern>
     <url-pattern>/admin/*</url-pattern>
     <dispatcher>REQUEST</dispatcher>
   </filter-mapping>
