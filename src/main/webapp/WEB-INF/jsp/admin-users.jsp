@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="pageTitle" value="Utilisateurs"/>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
-<main class="card">
+<main class="page"><section class="card">
   <h1>Utilisateurs</h1>
   <p class="muted">Lecture seule. Création / réinitialisation : <code>scripts/create-user.sh</code>.</p>
   <div class="table-wrap">
@@ -22,5 +22,5 @@
       </tbody>
     </table>
   </div>
-</main>
+</section></main>
 <%@ include file="/WEB-INF/jspf/footer.jspf" %>

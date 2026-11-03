@@ -9,15 +9,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><c:out value="${pageTitle}"/> – WebBase</title>
+  <meta name="color-scheme" content="dark">
+  <title><c:out value="${pageTitle}"/> – todoPlan</title>
+  <%-- theme.css = couleurs et polices (seul fichier à adapter pour s'accorder aux autres applications) --%>
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/theme.css">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/app.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="${pageContext.request.contextPath}/notes">WebBase</a>
+  <a class="brand" href="${pageContext.request.contextPath}/dashboard">todo<span>Plan</span></a>
   <c:if test="${not empty currentUser}">
     <nav>
-      <a href="${pageContext.request.contextPath}/notes">Mes notes</a>
+      <a href="${pageContext.request.contextPath}/dashboard">Tableau de bord</a>
+      <a href="${pageContext.request.contextPath}/projects">Projets</a>
+      <a href="${pageContext.request.contextPath}/tasks">Tâches</a>
+      <a href="${pageContext.request.contextPath}/agenda">Agenda</a>
       <c:if test="${currentUser.admin}">
         <a href="${pageContext.request.contextPath}/admin/users">Utilisateurs</a>
       </c:if>

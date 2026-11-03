@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="pageTitle" value="Connexion"/>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
-<main class="card narrow">
+<main class="page narrow"><section class="card">
   <h1>Connexion</h1>
 
   <c:if test="${not empty error}">
@@ -22,5 +22,5 @@
 
     <button type="submit">Se connecter</button>
   </form>
-</main>
+</section></main>
 <%@ include file="/WEB-INF/jspf/footer.jspf" %>

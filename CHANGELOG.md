@@ -11,6 +11,38 @@ Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.COR
 
 ## [Non publié]
 
+## [2.0.0] - 2026-11-03
+
+> Version majeure : l'application WebBase devient **todoPlan** (nouveau nom, nouvelle base `todoplan`,
+> nouvelle adresse `/todoplan`). Migration des données : `scripts/migrate-from-webbase.sh`.
+
+### Ajouté
+- **Projets** : nom, description, statut (actif, en pause, terminé, archivé), couleur, dates de début et de fin prévue,
+  avancement calculé.
+- **Tâches** (remplacent les notes) : projet, statut (à faire, en cours, bloquée, terminée), priorité, date de début,
+  date de fin prévue, date de fin réelle (automatique), estimation en heures, détection du retard.
+- **Étapes** d'une tâche, avec échéance prévue et suivi de l'avancement.
+- **Agenda** mensuel et hebdomadaire : débuts, fins prévues et échéances d'étapes, filtre par projet,
+  affichage en liste sur mobile, export iCalendar (`/agenda.ics`).
+- **Tableau de bord** : compteurs par statut, tâches en retard, échéances des 14 prochains jours, projets en cours.
+- Liste des tâches avec recherche, filtres (projet, statut, priorité, retard) et tri.
+- Thème visuel : fond bleu nuit et dégradé cyan/violet/rose, centralisé dans `static/css/theme.css`.
+- Script `migrate-from-webbase.sh` (comptes et notes de WebBase repris en comptes et tâches).
+- Tests unitaires supplémentaires : validation des dates et des énumérations, grille d'agenda, export iCalendar,
+  calcul d'avancement et de retard (38 tests).
+
+### Modifié
+- Renommage : paquet Java `fr.exemple.todoplan`, WAR `todoplan.war`, contexte `/todoplan`, base et rôle SQL
+  `todoplan`, ressource JNDI `jdbc/todoplan`, secrets dans `/etc/todoplan`.
+- Configurations Apache et nginx : chemin `/todoplan/`.
+- `install.sh` : gère l'ancienne sauvegarde `server.xml.orig-webbase` lors du passage de WebBase à todoPlan.
+
+### Sécurité
+- Même socle que 1.x ; en plus : listes fermées pour statuts, priorités, couleurs et tris (aucune valeur du
+  client dans le SQL), vérification que le projet choisi appartient à l'utilisateur, contrôle de propriété sur
+  les étapes via leur tâche, échappement des jokers de recherche, export iCalendar protégé contre l'injection
+  de champs, plafonds (100 projets, 2000 tâches, 50 étapes par tâche).
+
 ## [1.0.4] - 2026-11-02
 
 ### Corrigé

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Installation de WebBase sur Debian 12 / 13 (Tomcat 10.1, PostgreSQL, JDK).
+# Installation de todoPlan sur Debian 12 / 13 (Tomcat 10.1, PostgreSQL, JDK).
 #
 # Usage (depuis la racine du projet) :   sudo ./scripts/install.sh
 #
@@ -15,13 +15,13 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DB_NAME="webbase"
-DB_USER="webbase"
+DB_NAME="todoplan"
+DB_USER="todoplan"
 TOMCAT_PORT="${TOMCAT_PORT:-18080}"
 SERVER_XML="/etc/tomcat10/server.xml"
-SECRET_DIR="/etc/webbase"
+SECRET_DIR="/etc/todoplan"
 SECRET_FILE="${SECRET_DIR}/db.password"
-CONTEXT_FILE="/etc/tomcat10/Catalina/localhost/webbase.xml"
+CONTEXT_FILE="/etc/tomcat10/Catalina/localhost/todoplan.xml"
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "Ce script doit être lancé en root : sudo $0" >&2
@@ -89,7 +89,14 @@ SQL
 
 echo "==> 4/5 Configuration de Tomcat (port ${TOMCAT_PORT}, accès local uniquement)"
 # Sauvegarde unique de server.xml, puis changement du port et de l'adresse d'écoute du connecteur HTTP
-[ -f "${SERVER_XML}.orig-webbase" ] || cp -p "$SERVER_XML" "${SERVER_XML}.orig-webbase"
+# (si la sauvegarde de l'ancienne installation WebBase existe, on la reprend : c'est le vrai fichier d'origine)
+if [ ! -f "${SERVER_XML}.orig-todoplan" ]; then
+  if [ -f "${SERVER_XML}.orig-webbase" ]; then
+    cp -p "${SERVER_XML}.orig-webbase" "${SERVER_XML}.orig-todoplan"
+  else
+    cp -p "$SERVER_XML" "${SERVER_XML}.orig-todoplan"
+  fi
+fi
 # On reconstruit le connecteur HTTP/1.1 : tout attribut "address" existant (ajouté à la main, par exemple)
 # est retiré avant d'ajouter le nôtre, pour ne jamais avoir deux "address" (Tomcat refuserait de démarrer).
 TOMCAT_PORT="$TOMCAT_PORT" perl -0pi -e 's/<Connector port="\d+"((?:[^>]*?)\bprotocol="HTTP\/1\.1"[^>]*)>/my $r = $1; $r =~ s{\s+address="[^"]*"}{}g; "<Connector port=\"$ENV{TOMCAT_PORT}\" address=\"127.0.0.1\"$r>"/e' "$SERVER_XML"
@@ -100,7 +107,7 @@ if ! grep -q "port=\"${TOMCAT_PORT}\" address=\"127.0.0.1\" protocol=\"HTTP/1.1\
 fi
 install -d /etc/tomcat10/Catalina/localhost
 umask 027
-sed "s|@DB_PASSWORD@|${DB_PASSWORD}|" "$ROOT/deploy/webbase-context.xml.template" > "$CONTEXT_FILE"
+sed "s|@DB_PASSWORD@|${DB_PASSWORD}|" "$ROOT/deploy/todoplan-context.xml.template" > "$CONTEXT_FILE"
 chown root:tomcat "$CONTEXT_FILE"
 chmod 640 "$CONTEXT_FILE"
 
@@ -111,14 +118,15 @@ cat <<MSG
 
 Installation terminée.
 
-  Application : http://127.0.0.1:${TOMCAT_PORT}/webbase/  (depuis ce serveur)
-  Santé       : http://127.0.0.1:${TOMCAT_PORT}/webbase/health
+  Application : http://127.0.0.1:${TOMCAT_PORT}/todoplan/  (depuis ce serveur)
+  Santé       : http://127.0.0.1:${TOMCAT_PORT}/todoplan/health
 
-Étape suivante : créer le premier compte administrateur :
+Étape suivante : créer le premier compte administrateur (ou reprendre les données de l'ancienne
+application WebBase avec scripts/migrate-from-webbase.sh) :
   sudo ${ROOT}/scripts/create-user.sh admin ADMIN
 
 Recommandations de production (voir README.md) :
-  - mettre un proxy HTTPS devant Tomcat (deploy/nginx-webbase.conf) ;
-  - le proxy doit pointer vers le port ${TOMCAT_PORT} (deploy/apache-webbase.conf) ;
+  - mettre un proxy HTTPS devant Tomcat (deploy/nginx-todoplan.conf) ;
+  - le proxy doit pointer vers le port ${TOMCAT_PORT} (deploy/apache-todoplan.conf) ;
   - supprimer les applications d'exemple de Tomcat si présentes.
 MSG
