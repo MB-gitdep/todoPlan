@@ -29,7 +29,7 @@ Spécification : [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md) · H
 ## Installation rapide (Debian)
 
 ```bash
-tar xzf todoplan-2.0.0.tar.gz && cd todoplan      # ou : git clone <url-du-depot> todoplan && cd todoplan
+tar xzf todoplan-2.0.1.tar.gz && cd todoplan      # ou : git clone <url-du-depot> todoplan && cd todoplan
 sudo ./scripts/install.sh                         # paquets, base, Tomcat, compilation, déploiement
 sudo ./scripts/create-user.sh admin ADMIN         # premier compte administrateur
 ```
@@ -79,7 +79,8 @@ todoplan/
 │   ├── install.sh                  installation complète
 │   ├── deploy.sh                   compilation + déploiement
 │   ├── create-user.sh              création / réinitialisation d'un compte
-│   └── migrate-from-webbase.sh     reprise des données de WebBase
+│   ├── migrate-from-webbase.sh     reprise des données de WebBase
+│   └── run-tests.sh                lancement des tests unitaires
 └── src/
     ├── main/java/fr/exemple/todoplan/
     │   ├── servlet/    contrôleurs (tableau de bord, projets, tâches, agenda, login, admin, health, error)
@@ -109,8 +110,20 @@ tête de `app.css`. Aucun style « inline » : la politique de sécurité du sit
 ```bash
 sudo apt install default-jdk-headless maven
 mvn clean package        # produit target/todoplan.war (tests inclus)
-mvn test                 # tests seuls
 ```
+
+### Lancer les tests : `scripts/run-tests.sh`
+
+```bash
+./scripts/run-tests.sh                                  # tous les tests
+./scripts/run-tests.sh ValidationTest                   # une classe
+./scripts/run-tests.sh ValidationTest#titleIsTrimmed    # une seule méthode
+./scripts/run-tests.sh --offline                        # sans Maven, sans téléchargement
+```
+
+Le script utilise Maven s'il est installé, sinon (ou avec `--offline`) il compile et lance les tests avec
+`javac` et le JUnit de Debian : `sudo apt install default-jdk-headless junit5 libtomcat10-java`.
+Il ne demande ni root ni base de données, et son code de sortie vaut 0 si tout passe, 1 sinon.
 
 ## Exploitation
 

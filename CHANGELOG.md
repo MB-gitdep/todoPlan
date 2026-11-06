@@ -11,6 +11,12 @@ Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.COR
 
 ## [Non publié]
 
+## [2.0.1] - 2026-11-03
+
+### Ajouté
+- `scripts/run-tests.sh` : lance les tests unitaires (tous, une classe ou une méthode), avec Maven ou, hors ligne,
+  avec `javac` et le JUnit de Debian ; code de sortie exploitable dans un script.
+
 ## [2.0.0] - 2026-11-03
 
 > Version majeure : l'application WebBase devient **todoPlan** (nouveau nom, nouvelle base `todoplan`,
