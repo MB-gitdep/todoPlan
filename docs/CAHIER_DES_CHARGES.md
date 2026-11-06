@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | todoPlan — gestion de projets, tâches et agenda (ex-WebBase) |
-| **Version du document** | 2.0 (alignée sur la version 2.0.0 de l'application) |
+| **Version du document** | 2.0 (alignée sur la version 2.0.1 de l'application) |
 | **Date** | 3 novembre 2026 |
 | **Statut** | Livré (voir §13 pour les évolutions prévues) |
 
@@ -196,7 +196,7 @@ pouvoir être alignée sur celle des autres applications.
 ### 11.1 Tests automatisés (JUnit 5, 38 tests)
 Hachage, limiteur de tentatives, validation (bornes, dates, énumérations, identifiants, texte de recherche),
 calcul d'avancement et de retard, construction des grilles d'agenda (début le lundi, jours hors mois, navigation,
-tri des événements), export iCalendar (échappement, repliement, fin exclusive, injection). Lancés à chaque `mvn package`.
+tri des événements), export iCalendar (échappement, repliement, fin exclusive, injection). Lancés à chaque `mvn package` et à la demande par `scripts/run-tests.sh`.
 
 ### 11.2 Plan de recette manuelle
 
@@ -230,7 +230,7 @@ tri des événements), export iCalendar (échappement, repliement, fin exclusive
 
 1. Code source versionné sous git (tag `v2.0.0`), commenté en français.
 2. WAR généré par `mvn clean package`.
-3. Scripts d'installation, de déploiement, de gestion des comptes et de migration.
+3. Scripts d'installation, de déploiement, de gestion des comptes, de migration et de lancement des tests.
 4. Schéma SQL, modèle de contexte Tomcat, configurations Apache et nginx.
 5. `README.md`, `CHANGELOG.md`, ce cahier des charges.
 6. Tests unitaires.
