@@ -24,7 +24,7 @@
           <c:if test="${project.overdue}"><span class="late">en retard</span></c:if></dd>
       </div>
       <div>
-        <dt>Avancement</dt>
+        <dt>Avancement <t:help text="Tâches terminées sur nombre de tâches du projet."/></dt>
         <dd><progress max="100" value="${project.progress}"></progress>
           <c:out value="${project.doneCount}"/>/<c:out value="${project.taskCount}"/> tâches terminées</dd>
       </div>

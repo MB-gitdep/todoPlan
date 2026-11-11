@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Projet** | todoPlan — gestion de projets, tâches et agenda (ex-WebBase) |
-| **Version du document** | 2.0 (alignée sur la version 2.0.1 de l'application) |
-| **Date** | 3 novembre 2026 |
+| **Version du document** | 2.1 (alignée sur la version 2.1.0 de l'application) |
+| **Date** | 10 novembre 2026 |
 | **Statut** | Livré (voir §13 pour les évolutions prévues) |
 
 ## 1. Contexte et objectifs
@@ -19,10 +19,11 @@ tâches datées, regroupées en projets, découpées en étapes et visibles dans
 2. Retrouver toutes les échéances dans un **agenda** mensuel et hebdomadaire, exportable.
 3. Garder la sécurité et la robustesse du socle (référentiel OWASP, gestion des erreurs, journalisation).
 4. S'installer en quelques commandes sur Debian, derrière l'Apache existant (`https://exemple.org/todoplan/`).
-5. Présenter une interface cohérente avec les autres applications de l'utilisateur (thème centralisé et modifiable).
+5. Présenter une interface cohérente avec les autres applications de l'utilisateur : thème (couleurs, police, nom, logo, icône) entièrement modifiable depuis l'application.
+6. Guider l'utilisateur : aide contextuelle (icônes « ? »), documentation d'utilisation et journal des modifications intégrés.
 
 ### 1.3 Hors périmètre (v2.0)
-Partage de projets ou assignation de tâches entre utilisateurs, commentaires, pièces jointes, notifications
+Partage de projets ou assignation de tâches entre utilisateurs, création de comptes depuis l'interface (reste un script serveur), commentaires, pièces jointes, notifications
 (e-mail, push), diagramme de Gantt, dépendances entre tâches, tâches récurrentes, authentification à deux facteurs,
 haute disponibilité, internationalisation, API REST.
 
@@ -32,7 +33,7 @@ haute disponibilité, internationalisation, API REST.
 |---|---|---|
 | Visiteur | Non connecté | Page de connexion, `/health` |
 | Utilisateur (`USER`) | Compte créé par script | Gérer **ses propres** projets, tâches, étapes ; consulter son agenda |
-| Administrateur applicatif (`ADMIN`) | Idem + zone `/admin` | Lister les comptes |
+| Administrateur applicatif (`ADMIN`) | Idem + zone `/admin` | Lister les comptes ; modifier les paramètres de l'application (nom, logo, icône, couleurs, limites, sécurité...) |
 | Exploitant système | Administrateur du serveur Debian | Installer, mettre à jour, sauvegarder, créer les comptes, migrer depuis WebBase |
 
 ## 3. Exigences fonctionnelles
@@ -79,13 +80,36 @@ haute disponibilité, internationalisation, API REST.
 | F35 | Export iCalendar (`.ics`) de tous les événements de l'utilisateur (événements « journée entière ») | Souhaitable |
 | F36 | Tableau de bord : compteurs par statut, nombre en retard, liste des tâches en retard, échéances des 14 prochains jours, projets en cours avec avancement | Obligatoire |
 
-### 3.5 Règles de gestion
+### 3.5 Aide, documentation et journal
+| Id | Exigence | Priorité |
+|---|---|---|
+| F40 | Icônes d'aide « ? » (infobulles au survol et au clavier) sur les champs et zones principaux ; masquables globalement par l'administrateur | Obligatoire |
+| F41 | Documentation d'utilisation intégrée (`/help`) : sommaire, description de chaque fonction, FAQ ; les valeurs réglées (limites, session, blocage) y reflètent la configuration réelle | Obligatoire |
+| F42 | Journal des modifications intégré (`/changelog`) : versions, dates, rubriques ; version installée signalée ; source unique : le fichier `CHANGELOG.md` embarqué dans le WAR | Obligatoire |
+| F43 | Le numéro de version en bas de page mène au journal ; la version du `pom.xml` doit avoir une entrée dans `CHANGELOG.md` (vérifié par test) | Souhaitable |
+
+### 3.6 Paramétrage (administrateurs)
+| Id | Exigence | Priorité |
+|---|---|---|
+| F50 | Page `/admin/settings` réservée au rôle ADMIN, générée depuis un catalogue de réglages (libellé, aide, type, bornes, valeur par défaut) | Obligatoire |
+| F51 | Identité : nom de l'application (1–40), message d'accueil et pied de page (≤ 200), affichage des icônes d'aide | Obligatoire |
+| F52 | Logo et icône de l'onglet envoyés depuis la page (PNG, JPEG, GIF, WebP, ICO ; 512 Ko max) ; retrait possible ; icône par défaut sinon | Obligatoire |
+| F53 | Apparence : mode sombre/clair, police (4 choix), arrondi 0–24 px, **16 couleurs** modifiables, 4 préréglages applicables en un clic | Obligatoire |
+| F54 | Affichage : vue par défaut de l'agenda, jours des échéances proches (1–60), fuseau horaire | Obligatoire |
+| F55 | Limites : projets (1–1000), tâches (1–20 000), étapes par tâche (1–200) | Obligatoire |
+| F56 | Sécurité : tentatives avant blocage (3–20), durée du blocage (1–1440 min), expiration de session (5–1440 min, pour les prochaines connexions) | Obligatoire |
+| F57 | Validation complète avant enregistrement : si une valeur est invalide, **rien** n'est enregistré et la saisie est réaffichée avec le message | Obligatoire |
+| F58 | Prise en compte immédiate pour tous les utilisateurs ; retour aux valeurs par défaut en un clic ; modifications journalisées (utilisateur et réglages touchés) | Obligatoire |
+| F59 | Thème appliqué par une feuille de style générée (`/theme.css`) sans style « inline » ; page de connexion et pages d'erreur comprises | Obligatoire |
+
+### 3.7 Règles de gestion
 - Identifiants en minuscules, 3 à 50 caractères parmi `a-z 0-9 . _ -` ; mots de passe de 12 à 128 caractères.
 - Un compte désactivé ne peut pas se connecter. Après 5 échecs pour un même couple (IP, identifiant) : blocage de 15 minutes.
 - Session : expiration après 30 minutes d'inactivité.
 - La fin prévue ne peut pas précéder le début (tâches et projets) ; dates comprises entre 2000 et 2100.
 - Un utilisateur ne peut jamais lire ni modifier les données d'un autre ; un identifiant inexistant ou étranger donne la même réponse (404).
-- « Aujourd'hui » est toujours calculé en heure de Paris, quel que soit le fuseau du serveur.
+- « Aujourd'hui » est calculé dans le fuseau réglé (Europe/Paris par défaut), quel que soit le fuseau du serveur.
+- Un réglage absent ou corrompu en base prend sa valeur par défaut : une panne ou une erreur de réglage ne peut pas rendre le site inutilisable.
 
 ## 4. Exigences de sécurité
 
@@ -107,7 +131,10 @@ haute disponibilité, internationalisation, API REST.
 | S14 | Validation côté serveur | Classe `Validation` : bornes, dates ISO, entiers, énumérations, caractères de contrôle | A03 |
 | S15 | Redirections non manipulables | Chemins fixes uniquement ; retour de liste par valeur fixe (`back=list`) | A01 |
 | S16 | Export sûr | Échappement et repliement RFC 5545 ; un titre ne peut pas injecter de champs `.ics` | A03 |
-| S17 | Anti-abus de volume | Plafonds par utilisateur et par tâche ; limite de résultats des listes | A04 |
+| S17 | Anti-abus de volume | Plafonds par utilisateur et par tâche (réglables) ; limite de résultats des listes ; image ≤ 512 Ko | A04 |
+| S18 | Pas d'injection de CSS par les réglages | Couleurs `#rrggbb` strict, polices en liste fermée, nombres bornés ; validation à l'enregistrement ET à la relecture | A03 |
+| S19 | Téléversement d'images sûr | Format reconnu sur le **contenu** (magic bytes), SVG refusé, taille limitée, nom limité à « logo »/« favicon », jamais de chemin de fichier ; images stockées en base | A04 |
+| S20 | Paramétrage protégé | Rôle ADMIN, jeton CSRF, tout-ou-rien, journalisation des modifications | A01 |
 
 ## 5. Gestion des exceptions
 
@@ -136,6 +163,8 @@ toujours fermées (`try-with-resources`).
 | N8 | Tests unitaires obligatoires sur la logique sans base (sécurité, validation, agenda, export, calculs) ; le déploiement s'arrête si un test échoue |
 | N9 | Sauvegarde et restauration documentées (`pg_dump`) ; migration depuis WebBase fournie |
 | N10 | Encodage UTF-8 partout |
+| N11 | Aide accessible : infobulles atteintes au clavier, texte lu par les lecteurs d'écran, libellés associés aux champs |
+| N12 | La mise à jour (`deploy.sh`) applique aussi le schéma SQL (idempotent), sans perte de données |
 
 ## 7. Architecture
 
@@ -161,6 +190,8 @@ réutilisables (`taskTable`, `projectForm`).
 | `project` | id, owner_id, name, description, status, color, start_date, due_date, created_at | owner → `app_user` (cascade) ; statut et couleur : listes fermées ; fin ≥ début |
 | `task` | id, owner_id, project_id, title, description, status, priority, start_date, due_date, completed_date, estimated_hours, created_at | owner → `app_user` (cascade) ; project → `project` (SET NULL) ; fin ≥ début ; heures 0–10 000 |
 | `task_step` | id, task_id, title, due_date, done, position, created_at | task → `task` (cascade) |
+| `app_setting` | setting_key, setting_value, updated_at | clé primaire = clé du réglage ; absent = valeur par défaut |
+| `app_asset` | name, content_type, data (octets), updated_at | name ∈ {logo, favicon} |
 
 Index : `task(owner_id, due_date)`, `task(project_id)`, `project(owner_id)`, `task_step(task_id)`.
 
@@ -176,10 +207,15 @@ Index : `task(owner_id, due_date)`, `task(project_id)`, `project(owner_id)`, `ta
 | Agenda | `/agenda?view=month\|week&date=&project=` | Grille, navigation, filtre, export |
 | Export | `/agenda.ics` | Fichier iCalendar |
 | Utilisateurs | `/admin/users` | Liste des comptes (ADMIN) |
+| Paramètres | `/admin/settings` | Identité, logo, icône, préréglages, couleurs, affichage, limites, sécurité (ADMIN) |
+| Aide | `/help` | Documentation d'utilisation |
+| Journal | `/changelog` | Journal des modifications |
+| Thème | `/theme.css` | Feuille de style générée (public) |
+| Images | `/brand/logo`, `/brand/favicon` | Logo et icône (public) |
 
-Charte visuelle : fond bleu nuit, dégradé cyan → indigo → rose pour les accents (repris du logo de l'utilisateur),
-cartes sobres, badges de statut et de priorité, barres d'avancement. Toute la charte est dans `theme.css` pour
-pouvoir être alignée sur celle des autres applications.
+Charte visuelle par défaut : fond bleu nuit, dégradé cyan → indigo → rose pour les accents (repris du logo de
+l'utilisateur), cartes sobres, badges de statut et de priorité, barres d'avancement. Toute la charte (couleurs,
+police, arrondis, nom, logo, icône) se règle dans la page Paramètres pour s'accorder aux autres applications.
 
 ## 10. Déploiement et exploitation
 
@@ -193,10 +229,13 @@ pouvoir être alignée sur celle des autres applications.
 
 ## 11. Qualité, tests et recette
 
-### 11.1 Tests automatisés (JUnit 5, 38 tests)
+### 11.1 Tests automatisés (JUnit 5, 69 tests)
 Hachage, limiteur de tentatives, validation (bornes, dates, énumérations, identifiants, texte de recherche),
 calcul d'avancement et de retard, construction des grilles d'agenda (début le lundi, jours hors mois, navigation,
-tri des événements), export iCalendar (échappement, repliement, fin exclusive, injection). Lancés à chaque `mvn package` et à la demande par `scripts/run-tests.sh`.
+tri des événements), export iCalendar (échappement, repliement, fin exclusive, injection), catalogue de réglages
+(chaque valeur par défaut valide, bornes, formats, listes fermées, fuseaux), instantané des réglages (repli sur les valeurs
+par défaut, version), préréglages (complets et valides), feuille de style générée (dont valeurs hostiles), reconnaissance
+des images (SVG et HTML refusés), analyse du journal (dont garde-fou : le `pom.xml` et `CHANGELOG.md` doivent concorder). Lancés à chaque `mvn package` et à la demande par `scripts/run-tests.sh`.
 
 ### 11.2 Plan de recette manuelle
 
@@ -225,14 +264,26 @@ tri des événements), export iCalendar (échappement, repliement, fin exclusive
 | R21 | `/health` base arrêtée, puis démarrée | 503 puis 200 |
 | R22 | Migration : `migrate-from-webbase.sh` sur une base WebBase contenant des notes | Comptes repris (même mot de passe), notes devenues tâches « à faire » |
 | R23 | Inactif 30 minutes | Session expirée, retour à la connexion |
+| R24 | Passer le curseur ou Tab sur une icône « ? » | Infobulle explicative affichée |
+| R25 | Décocher « Icônes d'aide » dans les paramètres | Les icônes disparaissent partout ; l'aide complète reste dans le menu Aide |
+| R26 | Menu Aide, puis clic sur le numéro de version | Documentation ; journal des modifications avec la version installée signalée |
+| R27 | Utilisateur `USER` ouvre `/admin/settings` | 403 |
+| R28 | Changer le nom, une couleur, appliquer le préréglage « Clair » | Effet immédiat sur toutes les pages, y compris la page de connexion |
+| R29 | Saisir une couleur invalide (ou une valeur hors bornes) et enregistrer | Message précis, **aucun** réglage modifié, saisie conservée |
+| R30 | Envoyer un logo PNG puis l'icône ; recharger | Logo en en-tête et à la connexion, icône dans l'onglet |
+| R31 | Envoyer un fichier `.svg`, un fichier texte renommé `.png`, un fichier > 512 Ko | Refus avec message (ou 403 pour le fichier trop gros) ; image inchangée |
+| R32 | Passer « Tentatives avant blocage » à 3, échouer 3 connexions | Blocage au 4ᵉ essai ; la documentation affiche 3 |
+| R33 | Réduire la limite de tâches à une valeur inférieure au nombre existant, créer une tâche | « Limite de N tâches atteinte » |
+| R34 | « Revenir aux valeurs par défaut » | Nom, couleurs et limites d'origine ; logo et icône conservés |
+| R35 | Mise à jour depuis la 2.0.x avec `deploy.sh` | Tables `app_setting` et `app_asset` créées ; données conservées |
 
 ## 12. Livrables
 
 1. Code source versionné sous git (tag `v2.0.0`), commenté en français.
 2. WAR généré par `mvn clean package`.
-3. Scripts d'installation, de déploiement, de gestion des comptes, de migration et de lancement des tests.
+3. Scripts d'installation, de déploiement (schéma SQL compris), de gestion des comptes, de migration et de lancement des tests.
 4. Schéma SQL, modèle de contexte Tomcat, configurations Apache et nginx.
-5. `README.md`, `CHANGELOG.md`, ce cahier des charges.
+5. `README.md`, `CHANGELOG.md` (aussi affiché dans l'application), ce cahier des charges, documentation d'utilisation intégrée (`/help`).
 6. Tests unitaires.
 
 ## 13. Limites connues, évolutions et risques
@@ -243,15 +294,17 @@ tri des événements), export iCalendar (échappement, repliement, fin exclusive
 - Un compte désactivé reste connecté jusqu'à l'expiration de sa session.
 - Pas de changement de mot de passe par l'utilisateur ni de récupération par e-mail.
 - Export `.ics` manuel : pas d'abonnement automatique depuis un agenda externe.
-- Les JSP et balises n'ont pas de tests automatisés (couverts par la recette §11.2).
+- Les JSP et balises n'ont pas de tests automatisés d'exécution (elles sont seulement traduites et compilées par Jasper pendant le développement) : couvertes par la recette §11.2.
+- Les réglages sont en mémoire et rechargés au plus toutes les 60 s : en cas de plusieurs instances Tomcat, un changement peut mettre jusqu'à une minute à se propager (une instance : immédiat).
+- La durée de session modifiée ne s'applique qu'aux nouvelles connexions ; une image trop volumineuse est refusée par un 403 générique avant que la page ne puisse l'expliquer.
 
 ### Évolutions possibles
 
 | Version | Évolution |
 |---|---|
-| 2.1 | Changement de mot de passe par l'utilisateur ; gestion des comptes depuis `/admin` ; glisser-déposer / modification rapide depuis l'agenda |
-| 2.2 | Abonnement `.ics` par jeton secret révocable ; rappels par e-mail ; tâches récurrentes |
-| 2.3 | Partage de projets et assignation de tâches ; diagramme de Gantt ; dépendances entre tâches |
+| 2.2 | Changement de mot de passe par l'utilisateur ; gestion des comptes depuis `/admin` (création, désactivation) ; glisser-déposer / modification rapide depuis l'agenda ; textes d'aide modifiables |
+| 2.3 | Abonnement `.ics` par jeton secret révocable ; rappels par e-mail ; tâches récurrentes |
+| 2.4 | Partage de projets et assignation de tâches ; diagramme de Gantt ; dépendances entre tâches |
 | 3.0 | Authentification à deux facteurs (TOTP) ; migrations de schéma versionnées (Flyway) ; limiteur partagé en base |
 
 ### Risques
@@ -261,5 +314,6 @@ tri des événements), export iCalendar (échappement, repliement, fin exclusive
 | Tomcat exposé directement en HTTP | Interception des sessions | Connecteur limité à 127.0.0.1 + proxy HTTPS |
 | Perte de la base | Perte des données | Sauvegardes `pg_dump` régulières, testées |
 | Faille dans une dépendance | Compromission | Dépendances minimales, mises à jour Debian automatiques |
-| Thème différent de celui des autres applications | Incohérence visuelle | Palette tirée du logo ; alignement exact en remplaçant `theme.css` |
+| Thème différent de celui des autres applications | Incohérence visuelle | Palette tirée du logo ; alignement exact par la page Paramètres (couleurs, police, arrondi, logo) |
+| Paramétrage erroné par un administrateur | Site illisible ou bloqué | Validation stricte, tout-ou-rien, bouton « valeurs par défaut », repli sur les défauts si une valeur est corrompue |
 | Mot de passe administrateur faible | Accès aux comptes | Longueur minimale 12 imposée par le script |

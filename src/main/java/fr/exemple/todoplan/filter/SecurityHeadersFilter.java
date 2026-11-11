@@ -47,7 +47,9 @@ public class SecurityHeadersFilter implements Filter {
             response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
         }
 
-        if (request.getServletPath().startsWith("/static/")) {
+        // Fichiers statiques, thème généré et images de marque : cache autorisé (leurs URL portent un ?v=)
+        String path = request.getServletPath();
+        if (path.startsWith("/static/") || "/theme.css".equals(path) || path.startsWith("/brand")) {
             response.setHeader("Cache-Control", "public, max-age=3600");
         } else {
             // Pages dynamiques : jamais mises en cache (elles contiennent des données personnelles)

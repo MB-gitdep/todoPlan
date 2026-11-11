@@ -1,31 +1,45 @@
 <%--
   En-tête commun à toutes les pages (inclusion statique).
   Prérequis dans la page appelante : la directive taglib du préfixe "c" et la variable "pageTitle".
-  Variables fournies par CsrfFilter : currentUser (SessionUser ou vide) et csrfToken.
-  Toute valeur dynamique est affichée avec <c:out>, qui échappe le HTML (protection XSS).
+  Variables fournies par les filtres : app (réglages de l'application), currentUser (SessionUser ou vide)
+  et csrfToken. Toute valeur dynamique est affichée avec <c:out>, qui échappe le HTML (protection XSS).
 --%>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title><c:out value="${pageTitle}"/> – todoPlan</title>
-  <%-- theme.css = couleurs et polices (seul fichier à adapter pour s'accorder aux autres applications) --%>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/theme.css">
+  <meta name="color-scheme" content="<c:out value='${app.colorScheme}'/>">
+  <title><c:out value="${pageTitle}"/> – <c:out value="${app.name}"/></title>
+  <%-- Icône du site : celle téléversée par l'administrateur, sinon l'icône par défaut --%>
+  <c:choose>
+    <c:when test="${app.faviconPresent}">
+      <link rel="icon" href="${pageContext.request.contextPath}/brand/favicon?v=${app.faviconVersion}">
+    </c:when>
+    <c:otherwise>
+      <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/static/img/favicon.svg">
+    </c:otherwise>
+  </c:choose>
+  <%-- theme.css est GÉNÉRÉ depuis les réglages (couleurs, police, arrondis) ; ?v= renouvelle le cache à chaque changement --%>
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/theme.css?v=<c:out value='${app.version}'/>">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/app.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="${pageContext.request.contextPath}/dashboard">todo<span>Plan</span></a>
+  <a class="brand" href="${pageContext.request.contextPath}/dashboard">
+    <c:if test="${app.logoPresent}"><img class="brand-logo" src="${pageContext.request.contextPath}/brand/logo?v=${app.logoVersion}" alt=""></c:if>
+    <span class="brand-name"><c:out value="${app.name}"/></span>
+  </a>
   <c:if test="${not empty currentUser}">
     <nav>
       <a href="${pageContext.request.contextPath}/dashboard">Tableau de bord</a>
       <a href="${pageContext.request.contextPath}/projects">Projets</a>
       <a href="${pageContext.request.contextPath}/tasks">Tâches</a>
       <a href="${pageContext.request.contextPath}/agenda">Agenda</a>
+      <a href="${pageContext.request.contextPath}/help">Aide</a>
       <c:if test="${currentUser.admin}">
         <a href="${pageContext.request.contextPath}/admin/users">Utilisateurs</a>
+        <a href="${pageContext.request.contextPath}/admin/settings">Paramètres</a>
       </c:if>
       <%-- La déconnexion est un POST protégé par jeton CSRF --%>
       <form class="inline" method="post" action="${pageContext.request.contextPath}/logout">

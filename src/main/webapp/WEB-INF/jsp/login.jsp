@@ -2,8 +2,14 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="pageTitle" value="Connexion"/>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
-<main class="page narrow"><section class="card">
-  <h1>Connexion</h1>
+<main class="page narrow"><section class="card login-card">
+  <c:if test="${app.logoPresent}">
+    <img class="login-logo" src="${pageContext.request.contextPath}/brand/logo?v=${app.logoVersion}" alt="">
+  </c:if>
+  <h1 class="login-title"><c:out value="${app.name}"/></h1>
+  <c:if test="${not empty app.loginMessage}">
+    <p class="muted login-message"><c:out value="${app.loginMessage}"/></p>
+  </c:if>
 
   <c:if test="${not empty error}">
     <p class="alert" role="alert"><c:out value="${error}"/></p>

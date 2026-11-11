@@ -5,7 +5,7 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 <main class="page">
-  <div class="page-head"><h1>Projets</h1></div>
+  <div class="page-head"><h1>Projets <t:help text="Un projet regroupe des tâches liées à un même objectif. Il a un statut, une couleur et des dates, et affiche l'avancement de ses tâches."/></h1></div>
 
   <c:if test="${not empty error}">
     <p class="alert" role="alert"><c:out value="${error}"/></p>
