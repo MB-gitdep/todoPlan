@@ -6,6 +6,7 @@ import fr.exemple.todoplan.exception.ValidationException;
 import fr.exemple.todoplan.model.ProjectColor;
 import fr.exemple.todoplan.model.ProjectStatus;
 import fr.exemple.todoplan.model.SessionUser;
+import fr.exemple.todoplan.service.Settings;
 import fr.exemple.todoplan.util.Validation;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -22,9 +23,6 @@ import java.time.LocalDate;
 public class ProjectsServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
-    /** Plafond par utilisateur : évite qu'un compte remplisse la base. */
-    static final int MAX_PROJECTS = 100;
-
     private final transient ProjectDao projectDao = new ProjectDao();
 
     @Override
@@ -48,8 +46,10 @@ public class ProjectsServlet extends HttpServlet {
             LocalDate start = Validation.optionalDate(request.getParameter("startDate"), "Début");
             LocalDate due = Validation.optionalDate(request.getParameter("dueDate"), "Fin prévue");
             Validation.dateOrder(start, due);
-            if (projectDao.countByOwner(user.getId()) >= MAX_PROJECTS) {
-                throw new ValidationException("Limite de " + MAX_PROJECTS + " projets atteinte.");
+            // Plafond par utilisateur (réglable) : évite qu'un compte remplisse la base
+            int maxProjects = Settings.current().getLimitProjects();
+            if (projectDao.countByOwner(user.getId()) >= maxProjects) {
+                throw new ValidationException("Limite de " + maxProjects + " projets atteinte.");
             }
             long id = projectDao.create(user.getId(), name, description, status, color, start, due);
             response.sendRedirect(request.getContextPath() + "/project?id=" + id);

@@ -11,6 +11,29 @@ Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.COR
 
 ## [Non publié]
 
+## [2.1.0] - 2026-11-10
+
+### Ajouté
+- **Page Paramètres** (administrateurs) : nom de l'application, logo, icône de l'onglet, message d'accueil, pied de page,
+  mode sombre/clair, police, arrondi, les 16 couleurs du site, préréglages de couleurs (Bleu nuit, Graphite, Clair, Forêt),
+  vue d'agenda par défaut, échéances proches, fuseau horaire, limites (projets, tâches, étapes) et sécurité
+  (tentatives avant blocage, durée du blocage, expiration de session). Tout est validé avant enregistrement.
+- **Documentation d'utilisation** intégrée à l'application (menu Aide).
+- **Journal des modifications** intégré à l'application (lien sur le numéro de version) : il lit ce fichier CHANGELOG.md.
+- **Icônes d'aide « ? »** à côté des champs et des zones (infobulles au survol et au clavier), masquables dans les paramètres.
+- Tables `app_setting` et `app_asset` ; `deploy.sh` met désormais le schéma de la base à jour à chaque déploiement.
+
+### Modifié
+- Le thème visuel est généré depuis les réglages (`/theme.css`) : le fichier statique `theme.css` est supprimé.
+- Les limites, la durée de session, les seuils de blocage, la vue d'agenda par défaut et le fuseau horaire ne sont plus codés
+  en dur : ils viennent des réglages (valeurs par défaut inchangées).
+
+### Sécurité
+- Couleurs en `#rrggbb` strict, polices en liste fermée : aucune injection de CSS possible depuis les réglages.
+- Logo et icône : format vérifié sur le contenu du fichier (PNG, JPEG, GIF, WebP, ICO ; SVG refusé), 512 Ko maximum.
+- Page de paramétrage réservée au rôle ADMIN, protégée par jeton CSRF ; rien n'est enregistré si une valeur est invalide ;
+  modifications journalisées (utilisateur et réglages touchés).
+
 ## [2.0.1] - 2026-11-03
 
 ### Ajouté

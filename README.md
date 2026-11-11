@@ -10,7 +10,7 @@ Application web Java de **gestion de projets et de tâches avec agenda**, prête
 | Web | Servlets 6, JSP + JSTL, CSS sans JavaScript |
 | Base de données | PostgreSQL, accès JDBC via pool JNDI de Tomcat |
 | Journalisation | `java.util.logging` (reprise par Tomcat → `journalctl`) |
-| Tests | JUnit 5 (38 tests) |
+| Tests | JUnit 5 (69 tests) |
 
 Spécification : [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md) · Historique : [`CHANGELOG.md`](CHANGELOG.md)
 
@@ -24,12 +24,16 @@ Spécification : [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md) · H
   navigation, liste de jours sur mobile, **export `.ics`** vers un autre agenda.
 - **Tableau de bord** : compteurs, tâches en retard, échéances des 14 prochains jours, projets en cours.
 - **Comptes** : connexion, rôles `USER` / `ADMIN`, liste des utilisateurs pour l'administrateur.
+- **Aide intégrée** : icônes « ? » (infobulles) à côté des champs, **documentation d'utilisation** (menu Aide) et
+  **journal des modifications** (lien sur le numéro de version) consultables dans l'application.
+- **Paramètres** (administrateurs) : nom, logo, icône de l'onglet, couleurs, police, mode sombre/clair, vue d'agenda par
+  défaut, fuseau horaire, limites, durée de session, seuils de blocage... tout se règle sans toucher au serveur.
 - Chacun ne voit et ne modifie que ses propres projets et tâches.
 
 ## Installation rapide (Debian)
 
 ```bash
-tar xzf todoplan-2.0.1.tar.gz && cd todoplan      # ou : git clone <url-du-depot> todoplan && cd todoplan
+tar xzf todoplan-2.1.0.tar.gz && cd todoplan      # ou : git clone <url-du-depot> todoplan && cd todoplan
 sudo ./scripts/install.sh                         # paquets, base, Tomcat, compilation, déploiement
 sudo ./scripts/create-user.sh admin ADMIN         # premier compte administrateur
 ```
@@ -58,7 +62,7 @@ projet. N'oubliez pas de remplacer le bloc `/webbase` d'Apache par celui de `dep
 
 ```bash
 git pull
-sudo ./scripts/deploy.sh      # compile, lance les tests, déploie, redémarre Tomcat
+sudo ./scripts/deploy.sh      # compile, lance les tests, met le schéma SQL à jour, déploie, redémarre Tomcat
 ```
 
 Si la compilation ou un test échoue, **rien n'est déployé**.
@@ -83,27 +87,53 @@ todoplan/
 │   └── run-tests.sh                lancement des tests unitaires
 └── src/
     ├── main/java/fr/exemple/todoplan/
-    │   ├── servlet/    contrôleurs (tableau de bord, projets, tâches, agenda, login, admin, health, error)
+    │   ├── servlet/    contrôleurs (tableau de bord, projets, tâches, agenda, aide, journal, paramètres, thème, login, admin, health, error)
     │   ├── filter/     en-têtes de sécurité, CSRF, authentification
     │   ├── security/   hachage, jetons CSRF, limitation de tentatives, sessions
     │   ├── dao/        accès SQL (requêtes paramétrées, filtrées par propriétaire)
-    │   ├── service/    grille d'agenda, export iCalendar (sans accès base : testables seuls)
+    │   ├── service/    réglages en mémoire, thème CSS, grille d'agenda, export iCalendar, journal, images (testables seuls)
     │   ├── model/      objets métier immuables, énumérations (statuts, priorités, couleurs)
     │   ├── exception/  AppException, ValidationException, DataAccessException
     │   ├── util/       validation, journalisation sûre, dates
     │   ├── db/         accès au pool JNDI
     │   └── listener/   démarrage / arrêt
-    ├── main/webapp/    JSP (WEB-INF/jsp), balises réutilisables (WEB-INF/tags), CSS, web.xml
+    ├── main/webapp/    JSP (WEB-INF/jsp), balises réutilisables (WEB-INF/tags : taskTable, projectForm, help), CSS, web.xml
     └── test/java/      tests unitaires
 ```
 
-## Apparence : s'accorder aux autres applications
+## Paramètres, apparence et aide (version 2.1)
 
-Toutes les couleurs, la police et les arrondis sont des **variables CSS** dans un seul fichier :
-`src/main/webapp/static/css/theme.css`. Pour reprendre exactement la charte de vos autres applications,
-remplacez les valeurs de ce fichier (ou copiez-y vos propres variables), puis `sudo ./scripts/deploy.sh`.
-`app.css` (mise en page) n'utilise que ces variables. Les couleurs de projet (`.c-cyan`, `.c-violet`...) sont en
-tête de `app.css`. Aucun style « inline » : la politique de sécurité du site les interdit.
+### Page Paramètres (menu « Paramètres », administrateurs)
+
+| Rubrique | Réglages |
+|---|---|
+| Logo et icône | envoi d'un **logo** (en-tête, page de connexion) et de l'**icône de l'onglet** : PNG, JPEG, GIF, WebP ou ICO, 512 Ko max. |
+| Préréglages | Bleu nuit (défaut), Graphite, Clair, Forêt : un jeu complet de couleurs en un clic |
+| Identité | nom de l'application, message d'accueil, texte du pied de page, icônes d'aide (afficher / masquer) |
+| Apparence | mode sombre ou clair, police (4 choix), arrondi des coins |
+| Couleurs | les 16 couleurs du site (fonds, textes, 3 accents du dégradé, liens, états) |
+| Agenda et affichage | vue par défaut (mois / semaine), jours des « échéances proches », fuseau horaire |
+| Limites | projets, tâches, étapes maximum |
+| Sécurité | tentatives avant blocage, durée du blocage, expiration de session |
+
+Tout est validé avant d'être enregistré (rien n'est modifié si une valeur est incorrecte), pris en compte immédiatement
+et journalisé (qui a changé quoi). « Revenir aux valeurs par défaut » remet les réglages d'origine.
+Les réglages sont stockés en base (`app_setting`), les images aussi (`app_asset`) : ils sont donc inclus dans les
+sauvegardes `pg_dump`.
+
+**S'accorder aux autres applications** : choisir un préréglage puis ajuster les couleurs, ou saisir directement les
+couleurs des autres applications (sélecteur de couleur ou code `#rrggbb`). Le thème est servi comme une vraie feuille
+de style (`/theme.css`, générée depuis les réglages) : la politique de sécurité du site, qui interdit les styles
+« inline », reste intacte.
+
+### Aide intégrée
+
+- **Icônes « ? »** : infobulles au survol ou au clavier (Tab) sur les champs et les zones.
+- **Documentation d'utilisation** : menu « Aide » (`/help`), avec sommaire, description de chaque fonction et FAQ ;
+  les valeurs réglées (limites, session, blocage) y sont affichées telles qu'elles sont configurées.
+- **Journal des modifications** : `/changelog`, lien sur le numéro de version en bas de page. Il lit le fichier
+  `CHANGELOG.md`, embarqué dans le WAR à la compilation : il n'y a qu'un seul journal à tenir à jour. Un test
+  automatique échoue si la version du `pom.xml` n'a pas d'entrée dans `CHANGELOG.md`.
 
 ## Compiler et tester à la main
 
@@ -175,7 +205,10 @@ la ligne `Incident xxxxxxxx` dans les journaux contient le détail technique.
 | Secrets | mot de passe SQL hors du code et du WAR (`/etc/tomcat10/Catalina/localhost/todoplan.xml`, 640) |
 | Compte SQL compromis | droits limités à SELECT / INSERT / UPDATE / DELETE |
 | Log injection, injection iCalendar | valeurs utilisateur assainies avant journalisation et avant export `.ics` |
-| Abus de volume | plafonds : 100 projets, 2000 tâches, 50 étapes par tâche |
+| Abus de volume | plafonds par utilisateur (100 projets, 2000 tâches, 50 étapes par tâche par défaut, réglables) |
+| Injection de CSS via les réglages | couleurs au format `#rrggbb` strict, polices en liste fermée, nombres bornés ; relus et re-validés à chaque chargement |
+| Image piégée (logo, icône) | format vérifié sur le contenu du fichier (PNG, JPEG, GIF, WebP, ICO), SVG refusé, 512 Ko max, nom d'image limité à « logo » et « favicon » |
+| Page de paramétrage | réservée au rôle ADMIN, jeton CSRF, tout ou rien, modifications journalisées |
 
 **Limites connues** : le limiteur de tentatives est en mémoire (une seule instance Tomcat) ; un compte
 désactivé en base reste connecté jusqu'à l'expiration de sa session ; pas d'authentification à deux facteurs ;
@@ -186,8 +219,8 @@ manuel (pas d'abonnement automatique d'un agenda externe). Voir les évolutions 
 
 - Branche `main` : toujours stable et déployable. Une branche par évolution (`feature/...`, `fix/...`).
 - Messages de commit courts, à l'impératif, en français (ex. `Ajoute la recherche de tâches`).
-- Pour chaque livraison : mettre à jour `CHANGELOG.md` et la `<version>` du `pom.xml`, committer,
-  puis `git tag -a v2.1.0 -m "Version 2.1.0"` et `git push --tags`.
+- Pour chaque livraison : mettre à jour `CHANGELOG.md` et la `<version>` du `pom.xml` (un test vérifie qu'ils concordent), committer,
+  puis `git tag -a v2.2.0 -m "Version 2.2.0"` et `git push --tags`.
 - Ne jamais committer de secret : `.gitignore` exclut déjà les fichiers sensibles courants.
 
 ## Dépannage
@@ -201,3 +234,5 @@ manuel (pas d'abonnement automatique d'un agenda externe). Voir les évolutions 
 | `ClassNotFoundException: org.postgresql.Driver` | lien du pilote manquant : `ls -l /usr/share/tomcat10/lib/postgresql.jar` |
 | 503 d'Apache sur `/todoplan/` | Tomcat arrêté ou mauvais port dans `apache-todoplan.conf` : tester `curl -i http://127.0.0.1:18080/todoplan/health` |
 | 403 après un long moment sur une page | session expirée : recharger la page |
+| Le logo ou l'icône ne s'envoie pas (403 ou erreur) | fichier trop gros (512 Ko maximum) ou format non pris en charge (PNG, JPEG, GIF, WebP, ICO) |
+| Les couleurs ne changent pas à l'écran | recharger la page en forçant le cache (Ctrl+F5) ; le thème est versionné, un simple rechargement suffit normalement |

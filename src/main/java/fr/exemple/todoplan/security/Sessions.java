@@ -1,6 +1,7 @@
 package fr.exemple.todoplan.security;
 
 import fr.exemple.todoplan.model.SessionUser;
+import fr.exemple.todoplan.service.Settings;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
@@ -31,6 +32,8 @@ public final class Sessions {
         HttpSession session = request.getSession(true);
         request.changeSessionId();
         CsrfTokens.rotate(session);
+        // Durée d'inactivité réglable (Paramètres > Sécurité), appliquée à cette nouvelle session
+        session.setMaxInactiveInterval(Settings.current().getSessionMinutes() * 60);
         session.setAttribute(USER_ATTR, user);
     }
 

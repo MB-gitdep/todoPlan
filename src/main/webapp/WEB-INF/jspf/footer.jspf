@@ -1,4 +1,11 @@
 <%-- Pied de page commun (ferme les balises ouvertes par header.jspf). --%>
-<footer class="footer">todoPlan v<c:out value="${applicationScope.appVersion}"/></footer>
+<footer class="footer">
+  <c:if test="${not empty app.footerText}"><c:out value="${app.footerText}"/> · </c:if>
+  <c:out value="${app.name}"/>
+  <c:choose>
+    <c:when test="${not empty currentUser}"><a href="${pageContext.request.contextPath}/changelog" title="Voir le journal des modifications">v<c:out value="${applicationScope.appVersion}"/></a></c:when>
+    <c:otherwise>v<c:out value="${applicationScope.appVersion}"/></c:otherwise>
+  </c:choose>
+</footer>
 </body>
 </html>

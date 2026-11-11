@@ -2,11 +2,13 @@ package fr.exemple.todoplan.servlet;
 
 import fr.exemple.todoplan.dao.UserDao;
 import fr.exemple.todoplan.exception.DataAccessException;
+import fr.exemple.todoplan.model.AppSettings;
 import fr.exemple.todoplan.model.SessionUser;
 import fr.exemple.todoplan.model.User;
 import fr.exemple.todoplan.security.LoginAttemptTracker;
 import fr.exemple.todoplan.security.PasswordHasher;
 import fr.exemple.todoplan.security.Sessions;
+import fr.exemple.todoplan.service.Settings;
 import fr.exemple.todoplan.util.Logs;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -43,7 +45,7 @@ public class LoginServlet extends HttpServlet {
     private static final String LOGIN_VIEW = "/WEB-INF/jsp/login.jsp";
     private static final String GENERIC_ERROR = "Identifiant ou mot de passe incorrect.";
 
-    /** 5 échecs maximum par couple (IP, identifiant) sur 15 minutes. */
+    /** Échecs comptés par couple (IP, identifiant) ; seuils par défaut 5 / 15 min, ensuite réglables. */
     private static final LoginAttemptTracker TRACKER = new LoginAttemptTracker(5, Duration.ofMinutes(15));
 
     // Les servlets sont partagées entre threads : ce champ est final et sans état, donc sûr.
@@ -73,6 +75,10 @@ public class LoginServlet extends HttpServlet {
                     "Veuillez saisir un identifiant et un mot de passe valides.");
             return;
         }
+
+        // Seuils de blocage réglables (Paramètres > Sécurité)
+        AppSettings settings = Settings.current();
+        TRACKER.configure(settings.getMaxAttempts(), Duration.ofMinutes(settings.getLockMinutes()));
 
         String attemptKey = request.getRemoteAddr() + "|" + username;
         if (TRACKER.isBlocked(attemptKey)) {

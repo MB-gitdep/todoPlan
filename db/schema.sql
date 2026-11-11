@@ -67,3 +67,19 @@ CREATE TABLE IF NOT EXISTS task_step (
     created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_step_task ON task_step(task_id);
+
+-- Réglages de l'application (nom, couleurs, limites...), modifiables depuis /admin/settings.
+-- Une ligne par réglage modifié ; un réglage absent prend sa valeur par défaut.
+CREATE TABLE IF NOT EXISTS app_setting (
+    setting_key   VARCHAR(50)  PRIMARY KEY,
+    setting_value VARCHAR(500) NOT NULL,
+    updated_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+-- Images de personnalisation : logo et icône du site (favicon). Contenu vérifié avant stockage.
+CREATE TABLE IF NOT EXISTS app_asset (
+    name         VARCHAR(20) PRIMARY KEY CHECK (name IN ('logo', 'favicon')),
+    content_type VARCHAR(50) NOT NULL,
+    data         BYTEA       NOT NULL,
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);

@@ -7,6 +7,7 @@ import fr.exemple.todoplan.model.Project;
 import fr.exemple.todoplan.model.ProjectStatus;
 import fr.exemple.todoplan.model.SessionUser;
 import fr.exemple.todoplan.model.TaskFilter;
+import fr.exemple.todoplan.service.Settings;
 import fr.exemple.todoplan.util.Dates;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -24,7 +25,6 @@ import java.util.List;
 public class DashboardServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
-    private static final int UPCOMING_DAYS = 14;
     private static final int LIST_LIMIT = 10;
 
     private final transient TaskDao taskDao = new TaskDao();
@@ -35,6 +35,7 @@ public class DashboardServlet extends HttpServlet {
             throws ServletException, IOException {
         SessionUser user = Servlets.user(request);
         LocalDate today = Dates.today();
+        int upcomingDays = Settings.current().getDueSoonDays();
         try {
             request.setAttribute("stats", taskDao.stats(user.getId(), today));
 
@@ -46,7 +47,7 @@ public class DashboardServlet extends HttpServlet {
             TaskFilter upcoming = new TaskFilter();
             upcoming.setHideDone(true);
             upcoming.setDueFrom(today);
-            upcoming.setDueTo(today.plusDays(UPCOMING_DAYS));
+            upcoming.setDueTo(today.plusDays(upcomingDays));
             upcoming.setLimit(LIST_LIMIT);
             request.setAttribute("upcomingTasks", taskDao.search(user.getId(), upcoming, today));
 
@@ -57,7 +58,7 @@ public class DashboardServlet extends HttpServlet {
         } catch (DataAccessException e) {
             throw new ServletException("Erreur technique pendant l'affichage du tableau de bord", e);
         }
-        request.setAttribute("upcomingDays", UPCOMING_DAYS);
+        request.setAttribute("upcomingDays", upcomingDays);
         Servlets.forward(request, response, "dashboard");
     }
 }

@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" session="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <c:set var="pageTitle" value="Agenda"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <%-- Fragment d'URL conservant le filtre de projet (valeur numérique issue de la servlet) --%>
@@ -7,8 +8,8 @@
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 <main class="page">
   <div class="page-head">
-    <h1>Agenda</h1>
-    <a class="button secondary" href="${ctx}/agenda.ics">Exporter (.ics)</a>
+    <h1>Agenda <t:help text="Chaque tâche apparaît à sa date de début (Début) et à sa fin prévue (Fin prévue) ; chaque étape à son échéance (Étape). Cliquez sur un élément pour ouvrir la tâche. Couleur = projet ; barré = terminé ; contour rouge = en retard."/></h1>
+    <span><a class="button secondary" href="${ctx}/agenda.ics">Exporter (.ics)</a> <t:help text="Télécharge toutes vos dates dans un fichier .ics, à importer dans un autre agenda (Thunderbird, Google Agenda, Outlook...). Photographie à l'instant du téléchargement."/></span>
   </div>
 
   <section class="card agenda-bar">

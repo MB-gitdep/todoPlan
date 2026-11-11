@@ -24,6 +24,17 @@ else
   mvn -B -q clean package
 fi
 
+# Mise à jour du schéma de la base : db/schema.sql est idempotent (CREATE ... IF NOT EXISTS), donc sans danger
+# à rejouer. Indispensable quand une nouvelle version ajoute des tables (ex. réglages et images en 2.1.0).
+# Fait APRÈS la compilation réussie : si le build échoue, la base n'est pas touchée.
+echo "==> Mise à jour du schéma de la base"
+# (les avis « existe déjà » sont masqués par client_min_messages ; une vraie erreur arrête le script grâce à set -e)
+runuser -u postgres -- env PGOPTIONS="-c client_min_messages=warning" psql -q -v ON_ERROR_STOP=1 -d todoplan < "$ROOT/db/schema.sql"
+runuser -u postgres -- psql -q -v ON_ERROR_STOP=1 -d todoplan <<'SQL'
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO todoplan;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO todoplan;
+SQL
+
 install -o root -g tomcat -m 640 target/todoplan.war "${WEBAPPS}/todoplan.war"
 systemctl restart tomcat10
 

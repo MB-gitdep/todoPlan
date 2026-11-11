@@ -6,6 +6,7 @@ import fr.exemple.todoplan.exception.DataAccessException;
 import fr.exemple.todoplan.model.AgendaEvent;
 import fr.exemple.todoplan.model.SessionUser;
 import fr.exemple.todoplan.service.AgendaBuilder;
+import fr.exemple.todoplan.service.Settings;
 import fr.exemple.todoplan.util.Dates;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -37,7 +38,10 @@ public class AgendaServlet extends HttpServlet {
         SessionUser user = Servlets.user(request);
         LocalDate today = Dates.today();
 
-        AgendaBuilder.ViewType type = AgendaBuilder.ViewType.fromParam(request.getParameter("view"));
+        // Sans paramètre « view », on prend la vue par défaut réglée par l'administrateur
+        String viewParam = request.getParameter("view");
+        AgendaBuilder.ViewType type = AgendaBuilder.ViewType.fromParam(
+                viewParam == null ? Settings.current().getAgendaView() : viewParam);
         LocalDate anchor = parseDate(request.getParameter("date"), today);
         Long projectId = Servlets.optionalId(request, "project");
 

@@ -22,8 +22,9 @@ public final class LoginAttemptTracker {
     /** Plafond de clés suivies, pour qu'un attaquant ne puisse pas saturer la mémoire. */
     private static final int MAX_KEYS = 10_000;
 
-    private final int maxAttempts;
-    private final long windowMillis;
+    // volatile : le réglage peut changer à tout moment depuis la page de paramétrage
+    private volatile int maxAttempts;
+    private volatile long windowMillis;
     private final LongSupplier clock;
     private final Map<String, Deque<Long>> failures = new ConcurrentHashMap<>();
 
@@ -36,6 +37,12 @@ public final class LoginAttemptTracker {
         this.maxAttempts = maxAttempts;
         this.windowMillis = windowMillis;
         this.clock = clock;
+    }
+
+    /** Applique de nouveaux seuils (réglages « sécurité ») sans perdre l'historique en cours. */
+    public void configure(int newMaxAttempts, Duration newWindow) {
+        this.maxAttempts = newMaxAttempts;
+        this.windowMillis = newWindow.toMillis();
     }
 
     /** Vrai si la clé a atteint le nombre maximal d'échecs dans la fenêtre. */

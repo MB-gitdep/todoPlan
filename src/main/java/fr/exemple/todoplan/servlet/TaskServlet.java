@@ -10,6 +10,7 @@ import fr.exemple.todoplan.model.Task;
 import fr.exemple.todoplan.model.TaskForm;
 import fr.exemple.todoplan.model.TaskPriority;
 import fr.exemple.todoplan.model.TaskStatus;
+import fr.exemple.todoplan.service.Settings;
 import fr.exemple.todoplan.util.Dates;
 import fr.exemple.todoplan.util.Logs;
 import fr.exemple.todoplan.util.Validation;
@@ -42,10 +43,6 @@ public class TaskServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
     private static final Logger LOG = Logger.getLogger(TaskServlet.class.getName());
-
-    /** Plafonds par utilisateur / par tâche : évitent de remplir la base. */
-    static final int MAX_TASKS = 2000;
-    static final int MAX_STEPS_PER_TASK = 50;
 
     private final transient TaskDao taskDao = new TaskDao();
     private final transient StepDao stepDao = new StepDao();
@@ -150,8 +147,10 @@ public class TaskServlet extends HttpServlet {
 
             long savedId;
             if (isNew) {
-                if (taskDao.countByOwner(user.getId()) >= MAX_TASKS) {
-                    throw new ValidationException("Limite de " + MAX_TASKS + " tâches atteinte.");
+                // Plafond par utilisateur (réglable) : évite de remplir la base
+                int maxTasks = Settings.current().getLimitTasks();
+                if (taskDao.countByOwner(user.getId()) >= maxTasks) {
+                    throw new ValidationException("Limite de " + maxTasks + " tâches atteinte.");
                 }
                 savedId = taskDao.create(user.getId(), projectId, title, description, status, priority,
                         start, due, hours, Dates.today());
@@ -188,8 +187,9 @@ public class TaskServlet extends HttpServlet {
         try {
             String title = Validation.title(request.getParameter("stepTitle"));
             LocalDate due = Validation.optionalDate(request.getParameter("stepDue"), "Échéance de l'étape");
-            if (stepDao.countByTask(task.getId(), user.getId()) >= MAX_STEPS_PER_TASK) {
-                throw new ValidationException("Limite de " + MAX_STEPS_PER_TASK + " étapes par tâche atteinte.");
+            int maxSteps = Settings.current().getLimitSteps();
+            if (stepDao.countByTask(task.getId(), user.getId()) >= maxSteps) {
+                throw new ValidationException("Limite de " + maxSteps + " étapes par tâche atteinte.");
             }
             stepDao.add(task.getId(), user.getId(), title, due);
             response.sendRedirect(detailUrl);
