@@ -11,6 +11,19 @@ Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.COR
 
 ## [Non publié]
 
+## [2.1.1] - 2026-11-13
+
+### Ajouté
+- `scripts/github-setup.sh` : relie le dossier à un dépôt GitHub et envoie le code et toutes les versions ;
+  option pour remplacer l'identité provisoire des anciens commits.
+- `.gitattributes` : fins de ligne homogènes (indispensable pour les scripts shell).
+- Documents `docs/INSTALLATION.md`, `docs/SECURITE.md` et `docs/DEVELOPPEMENT.md`.
+
+### Modifié
+- README simplifié et réécrit en langage courant : à quoi ça sert, installation en 4 étapes, utilisation, mise à jour,
+  sauvegarde. Le détail technique est déplacé dans `docs/`.
+- Le nom de domaine d'exemple (`exemple.org`) remplace le domaine personnel dans la documentation et la configuration Apache.
+
 ## [2.1.0] - 2026-11-10
 
 ### Ajouté

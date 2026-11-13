@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | todoPlan — gestion de projets, tâches et agenda (ex-WebBase) |
-| **Version du document** | 2.1 (alignée sur la version 2.1.0 de l'application) |
+| **Version du document** | 2.1 (alignée sur la version 2.1.1 de l'application) |
 | **Date** | 10 novembre 2026 |
 | **Statut** | Livré (voir §13 pour les évolutions prévues) |
 
@@ -281,9 +281,9 @@ des images (SVG et HTML refusés), analyse du journal (dont garde-fou : le `pom.
 
 1. Code source versionné sous git (tag `v2.0.0`), commenté en français.
 2. WAR généré par `mvn clean package`.
-3. Scripts d'installation, de déploiement (schéma SQL compris), de gestion des comptes, de migration et de lancement des tests.
+3. Scripts d'installation, de déploiement (schéma SQL compris), de gestion des comptes, de migration, de lancement des tests et de publication sur GitHub.
 4. Schéma SQL, modèle de contexte Tomcat, configurations Apache et nginx.
-5. `README.md`, `CHANGELOG.md` (aussi affiché dans l'application), ce cahier des charges, documentation d'utilisation intégrée (`/help`).
+5. `README.md` (langage courant), `docs/` (installation, sécurité, développement), `CHANGELOG.md` (aussi affiché dans l'application), ce cahier des charges, documentation d'utilisation intégrée (`/help`).
 6. Tests unitaires.
 
 ## 13. Limites connues, évolutions et risques
