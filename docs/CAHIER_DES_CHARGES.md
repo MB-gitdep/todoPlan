@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | todoPlan — gestion de projets, tâches et agenda (ex-WebBase) |
-| **Version du document** | 2.1 (alignée sur la version 2.1.0 de l'application) |
+| **Version du document** | 2.1 (alignée sur la version 2.1.1 de l'application) |
 | **Date** | 10 novembre 2026 |
 | **Statut** | Livré (voir §13 pour les évolutions prévues) |
 
@@ -18,7 +18,7 @@ tâches datées, regroupées en projets, découpées en étapes et visibles dans
 1. Planifier des projets : dates de début et de fin prévue, étapes, priorités, avancement, retards.
 2. Retrouver toutes les échéances dans un **agenda** mensuel et hebdomadaire, exportable.
 3. Garder la sécurité et la robustesse du socle (référentiel OWASP, gestion des erreurs, journalisation).
-4. S'installer en quelques commandes sur Debian, derrière l'Apache existant (`https://cv-mb.hd.free.fr/todoplan/`).
+4. S'installer en quelques commandes sur Debian, derrière l'Apache existant (`https://exemple.org/todoplan/`).
 5. Présenter une interface cohérente avec les autres applications de l'utilisateur : thème (couleurs, police, nom, logo, icône) entièrement modifiable depuis l'application.
 6. Guider l'utilisateur : aide contextuelle (icônes « ? »), documentation d'utilisation et journal des modifications intégrés.
 
@@ -155,7 +155,7 @@ toujours fermées (`try-with-resources`).
 |---|---|
 | N1 | Environnement cible : Debian 12 ou 13, Tomcat 10.1, PostgreSQL du dépôt Debian, JDK ≥ 17 |
 | N2 | Installation complète par `sudo ./scripts/install.sh`, idempotent ; port Tomcat réglable (`TOMCAT_PORT`, 18080 par défaut), écoute locale uniquement |
-| N3 | Publication derrière l'Apache existant : `https://cv-mb.hd.free.fr/todoplan/` (`deploy/apache-todoplan.conf`) |
+| N3 | Publication derrière l'Apache existant : `https://exemple.org/todoplan/` (`deploy/apache-todoplan.conf`) |
 | N4 | Pages principales servies en moins de 500 ms pour 20 utilisateurs simultanés (hors hachage de mot de passe, volontairement coûteux) |
 | N5 | Interface responsive (agenda en liste sur mobile), sans JavaScript, accessible au clavier, libellés associés aux champs |
 | N6 | Thème centralisé dans `theme.css` (variables) : couleurs, police, arrondis modifiables sans toucher aux pages |
@@ -281,9 +281,9 @@ des images (SVG et HTML refusés), analyse du journal (dont garde-fou : le `pom.
 
 1. Code source versionné sous git (tag `v2.0.0`), commenté en français.
 2. WAR généré par `mvn clean package`.
-3. Scripts d'installation, de déploiement (schéma SQL compris), de gestion des comptes, de migration et de lancement des tests.
+3. Scripts d'installation, de déploiement (schéma SQL compris), de gestion des comptes, de migration, de lancement des tests et de publication sur GitHub.
 4. Schéma SQL, modèle de contexte Tomcat, configurations Apache et nginx.
-5. `README.md`, `CHANGELOG.md` (aussi affiché dans l'application), ce cahier des charges, documentation d'utilisation intégrée (`/help`).
+5. `README.md` (langage courant), `docs/` (installation, sécurité, développement), `CHANGELOG.md` (aussi affiché dans l'application), ce cahier des charges, documentation d'utilisation intégrée (`/help`).
 6. Tests unitaires.
 
 ## 13. Limites connues, évolutions et risques

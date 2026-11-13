@@ -1,0 +1,9 @@
+# Fins de ligne : toujours LF dans le dépôt (les scripts shell ne fonctionnent pas avec des fins de ligne Windows)
+* text=auto eol=lf
+*.sh text eol=lf
+# Fichiers binaires : ne jamais les modifier
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.gz binary
