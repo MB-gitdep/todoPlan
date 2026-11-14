@@ -9,7 +9,10 @@ todoplan/
 ├── db/schema.sql            schéma de la base de données (peut être rejoué sans risque)
 ├── deploy/                  modèles de configuration : Tomcat, Apache, nginx
 ├── docs/                    documentation
-├── scripts/                 install, deploy, create-user, migrate-from-webbase, run-tests, github-setup
+├── scripts/                 install, deploy, create-user, backup, migrate-from-webbase, run-tests, check-secrets, github-setup
+├── .githooks/               hook pre-commit (contrôle des secrets)
+├── .env.example             modèle du fichier .env (le vrai .env est ignoré par git)
+├── LICENSE                  licence MIT
 └── src/
     ├── main/java/fr/exemple/todoplan/
     │   ├── servlet/         pages : tableau de bord, projets, tâches, agenda, aide, journal, paramètres, connexion...
@@ -45,7 +48,7 @@ mvn clean package        # produit target/todoplan.war, tests compris
 Sans Maven, le script utilise `javac` et le JUnit de Debian : `sudo apt install default-jdk-headless junit5 libtomcat10-java`.
 Il ne demande ni droits d'administrateur ni base de données. Son code de sortie vaut 0 si tout passe, 1 sinon.
 
-Les 69 tests couvrent la logique qui ne dépend ni de la base ni du serveur : mots de passe, limitation des tentatives, validation,
+Les 71 tests couvrent la logique qui ne dépend ni de la base ni du serveur : mots de passe, limitation des tentatives, validation,
 calcul d'avancement et de retard, grille d'agenda, export `.ics`, réglages, thème, reconnaissance des images, journal.
 Les pages (JSP) et les requêtes SQL ne sont pas testées automatiquement : elles sont vérifiées par la recette décrite dans le
 [cahier des charges](CAHIER_DES_CHARGES.md) (section 11.2).
@@ -86,6 +89,16 @@ git push && git push --tags
 
 Messages de commit : courts, à l'impératif, en français. La branche `main` doit toujours être installable.
 
+## Secrets et fichier `.env`
+
+- Ne jamais écrire de mot de passe, de clé ou de jeton dans le code, les scripts ou la documentation.
+- Les secrets vivent hors du dépôt (`/etc/todoplan/`) ou dans un fichier ignoré par git (`.env`, voir `.env.example`).
+- Après avoir cloné le dépôt, activez le contrôle automatique : `git config core.hooksPath .githooks`.
+  Chaque commit est alors vérifié par `scripts/check-secrets.sh`.
+- Dans un script, ne jamais passer un secret en argument de commande (visible avec `ps`) : utiliser l'entrée standard
+  (`printf ... | commande`, document ici « heredoc ») ou une variable lue depuis un fichier protégé.
+- Le chargement de `.env` est fait par `scripts/lib-env.sh` : fichier jamais exécuté, clés connues seulement, droits 600 exigés.
+
 ## Publier sur GitHub
 
 1. Sur github.com, créer un dépôt **vide** (sans README, sans licence, sans `.gitignore`).
@@ -95,5 +108,5 @@ Messages de commit : courts, à l'impératif, en français. La branche `main` do
 ./scripts/github-setup.sh https://github.com/VOTRE-NOM/todoplan.git
 ```
 
-Le script demande votre nom et votre adresse e-mail s'ils ne sont pas configurés, relie le dossier au dépôt et envoie le code et toutes les versions.
+Le script demande votre nom et votre adresse e-mail s'ils ne sont pas configurés, active le contrôle des secrets, examine tout l'historique (l'envoi est annulé si un secret est trouvé), relie le dossier au dépôt et envoie le code et toutes les versions.
 L'option `--rewrite-author` remplace l'identité provisoire des anciens commits par la vôtre (à faire une seule fois, avant le premier envoi).

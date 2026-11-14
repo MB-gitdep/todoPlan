@@ -45,4 +45,25 @@ class LoginAttemptTrackerTest {
         tracker.reset("a");
         assertFalse(tracker.isBlocked("a"));
     }
+
+    @Test
+    void anExplicitLimitOverridesTheDefaultOne() {
+        for (int i = 0; i < 3; i++) {
+            tracker.recordFailure("ip|*");
+        }
+        assertTrue(tracker.isBlocked("ip|*"));          // seuil par défaut (3) atteint
+        assertFalse(tracker.isBlocked("ip|*", 12));     // seuil plus large : pas encore bloqué
+        assertTrue(tracker.isBlocked("ip|*", 3));
+    }
+
+    @Test
+    void failuresOnOtherUsernamesStillCountAgainstTheWholeAddress() {
+        // Simule un attaquant qui change d'identifiant à chaque série d'essais
+        for (int i = 0; i < 12; i++) {
+            tracker.recordFailure("1.2.3.4|user" + i);
+            tracker.recordFailure("1.2.3.4|*");
+        }
+        assertFalse(tracker.isBlocked("1.2.3.4|user0"));   // chaque identifiant reste sous son seuil
+        assertTrue(tracker.isBlocked("1.2.3.4|*", 12));    // mais l'adresse, elle, est bloquée
+    }
 }

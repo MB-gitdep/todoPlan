@@ -10,6 +10,38 @@ Ce document complète le [README](../README.md) : ouvrir l'application sur inter
 4. Configure Tomcat : port 18080, accessible uniquement depuis le serveur. Une copie de l'ancien `server.xml` est gardée dans `server.xml.orig-todoplan`.
 5. Compile l'application, lance les tests et la déploie.
 
+### Réglages facultatifs et secrets : le fichier `.env`
+
+Au lieu de passer des options sur la ligne de commande, on peut les écrire dans un fichier `.env` à la racine du projet :
+
+```bash
+cp .env.example .env
+chmod 600 .env          # obligatoire : le script refuse un .env lisible par d'autres utilisateurs
+nano .env
+```
+
+| Réglage | Rôle |
+|---|---|
+| `TOMCAT_PORT` | Port local de Tomcat (défaut 18080) |
+| `DB_PASSWORD` | Mot de passe de la base, 16 à 64 lettres et chiffres. Laissez vide pour qu'il soit généré (recommandé) |
+
+Le fichier `.env` est **exclu de git** (`.gitignore`) : il ne part jamais sur GitHub. Il n'est jamais exécuté : seules ces deux clés
+sont lues, avec un format strict, et les valeurs ne s'affichent jamais dans un message d'erreur.
+Une variable déjà définie sur la ligne de commande est prioritaire sur le `.env`.
+
+### Où sont rangés les secrets ?
+
+| Secret | Emplacement | Droits |
+|---|---|---|
+| Mot de passe de la base | `/etc/todoplan/db.password` | lisible par root seulement (600) |
+| Même mot de passe, pour Tomcat | `/etc/tomcat10/Catalina/localhost/todoplan.xml` | root et Tomcat seulement (640) |
+| Réglages facultatifs | `.env` dans le dossier du projet | lisible par son propriétaire seulement (600), ignoré par git |
+| Mots de passe des utilisateurs | base de données, sous forme chiffrée | jamais en clair |
+| Sauvegardes | `/var/backups/todoplan` | root seulement (700 / 600) |
+
+Aucun de ces fichiers n'est dans le dépôt. Les scripts n'écrivent jamais un secret dans une commande (ce que n'importe quel utilisateur
+du serveur pourrait lire avec `ps`) : tout passe par l'entrée standard ou des fichiers protégés.
+
 ### Changer le port
 
 Le port par défaut est 18080. Si un autre programme l'utilise déjà, le script s'arrête avec un message. Pour en choisir un autre :
@@ -18,7 +50,7 @@ Le port par défaut est 18080. Si un autre programme l'utilise déjà, le script
 sudo TOMCAT_PORT=18081 ./scripts/install.sh
 ```
 
-Le même numéro doit ensuite figurer dans la configuration du site web (voir plus bas).
+Le même numéro doit ensuite figurer dans la configuration du site web (voir plus bas). Il peut aussi être écrit dans `.env`.
 
 ## Ouvrir l'application sur internet (HTTPS)
 
@@ -61,14 +93,23 @@ sudo ./scripts/deploy.sh
 ## Sauvegarder et restaurer
 
 ```bash
-# Sauvegarde
-sudo -u postgres pg_dump todoplan | gzip > todoplan-$(date +%F).sql.gz
+# Sauvegarde (fichier daté dans /var/backups/todoplan, lisible par root seulement, 14 plus récentes conservées)
+sudo ./scripts/backup.sh
+KEEP=30 sudo ./scripts/backup.sh /autre/dossier       # garder 30 sauvegardes, dans un autre dossier
 
 # Restauration (sur une base vide)
-gunzip -c todoplan-AAAA-MM-JJ.sql.gz | sudo -u postgres psql todoplan
+sudo gunzip -c /var/backups/todoplan/todoplan-AAAA-MM-JJ-HHMMSS.sql.gz | sudo -u postgres psql todoplan
 ```
 
-La sauvegarde contient tout : comptes, projets, tâches, réglages, logo et icône. Gardez-en une copie sur une autre machine.
+La sauvegarde contient tout : comptes (mots de passe chiffrés), projets, tâches, réglages, logo et icône. **N'utilisez pas** un simple
+`pg_dump > fichier` : le fichier créé serait lisible par tous les utilisateurs du serveur. Copiez les sauvegardes sur une autre machine
+(une sauvegarde sur le même disque ne protège pas d'une panne). Ne les envoyez jamais sur GitHub : `.gitignore` bloque `*.sql.gz` et `*.dump`.
+
+Pour une sauvegarde automatique chaque nuit à 3 h, ajoutez avec `sudo crontab -e` la ligne :
+
+```
+0 3 * * * /chemin/vers/todoplan/scripts/backup.sh
+```
 
 ## Créer ou réinitialiser un compte
 
@@ -112,3 +153,5 @@ sudo ./scripts/migrate-from-webbase.sh --purge-old # supprime WebBase (il faut t
 | Apache répond « 503 Service Unavailable » sur `/todoplan/` | Tomcat est arrêté ou le port de la configuration Apache est faux. Tester `curl -i http://127.0.0.1:18080/todoplan/health`. |
 | « Accès refusé ou session expirée » | La session a expiré : recharger la page et se reconnecter. |
 | Le logo ou l'icône ne s'envoie pas | Fichier de plus de 512 Ko ou format non accepté (PNG, JPEG, GIF, WebP ou ICO). |
+| `install.sh` refuse le fichier `.env` | Droits trop larges : `chmod 600 .env`. Ou valeur au mauvais format (message indiquant la ligne, jamais la valeur). |
+| Un utilisateur désactivé ou rétrogradé a encore ses droits | Ils sont retirés au plus tard 60 secondes après le changement (revérification automatique). |

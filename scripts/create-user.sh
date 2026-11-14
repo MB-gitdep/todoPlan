@@ -55,16 +55,12 @@ fi
 HASH="$(printf '%s\n' "$PASSWORD" | java -cp "$CLASSES" fr.exemple.todoplan.security.PasswordHasher)"
 unset PASSWORD CONFIRM
 
-# Les valeurs sont passées comme variables psql (:'u' est entre quotes et échappé par psql) :
-# aucune injection SQL possible, même avec un identifiant ou une empreinte inattendus.
-runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d "$DB_NAME" \
-  -v u="$USERNAME" -v h="$HASH" -v r="$ROLE" <<'SQL'
-INSERT INTO app_user (username, password_hash, role)
-VALUES (:'u', :'h', :'r')
-ON CONFLICT (username) DO UPDATE
-  SET password_hash = EXCLUDED.password_hash,
-      role          = EXCLUDED.role,
-      enabled       = TRUE;
-SQL
+# Le SQL est envoyé à psql par l'entrée standard (jamais en argument de commande : les arguments sont visibles
+# de tous les utilisateurs du serveur avec « ps »). Chaque valeur est mise entre apostrophes avec les apostrophes
+# doublées (règle SQL) : aucune injection possible, même avec une valeur inattendue.
+sql_quote() { local v="${1//\'/\'\'}"; printf "'%s'" "$v"; }
+printf '%s\n' "INSERT INTO app_user (username, password_hash, role) VALUES ($(sql_quote "$USERNAME"), $(sql_quote "$HASH"), $(sql_quote "$ROLE")) ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash, role = EXCLUDED.role, enabled = TRUE;" \
+  | runuser -u postgres -- psql -q -v ON_ERROR_STOP=1 -d "$DB_NAME"
+unset HASH
 
 echo "Compte '${USERNAME}' (${ROLE}) créé ou mis à jour."

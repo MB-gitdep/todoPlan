@@ -79,8 +79,10 @@ Le script compile, lance les tests, met la base de données à jour puis redéma
 Toutes les données sont dans la base PostgreSQL `todoplan` :
 
 ```bash
-sudo -u postgres pg_dump todoplan | gzip > todoplan-$(date +%F).sql.gz
+sudo ./scripts/backup.sh
 ```
+
+Le fichier est rangé dans `/var/backups/todoplan`, lisible par l'administrateur seulement (il contient les mots de passe sous forme chiffrée). Copiez-le sur une autre machine.
 
 ## Documentation
 
@@ -95,8 +97,15 @@ sudo -u postgres pg_dump todoplan | gzip > todoplan-$(date +%F).sql.gz
 ## Sécurité
 
 Les mots de passe sont stockés sous forme chiffrée, les connexions sont limitées en cas d'échecs répétés, et chaque utilisateur est isolé des autres.
+
+Aucun secret n'est dans le code : le mot de passe de la base est généré à l'installation et rangé hors du projet, et tout fichier de secrets (`.env`, clés, sauvegardes) est exclu de git. Un contrôle automatique bloque l'envoi d'un secret par erreur.
+
 Pour signaler une faille de sécurité, n'ouvrez pas d'« issue » publique : voir [docs/SECURITE.md](docs/SECURITE.md).
 
 ## Technologies
 
 Java 17, Servlets et JSP (Tomcat 10.1), PostgreSQL, Maven. Pas de JavaScript côté navigateur.
+
+## Licence
+
+Logiciel libre sous licence MIT : vous pouvez l'utiliser, le modifier et le redistribuer, y compris pour un usage commercial, à condition de conserver la mention de copyright. Voir le fichier [LICENSE](LICENSE).

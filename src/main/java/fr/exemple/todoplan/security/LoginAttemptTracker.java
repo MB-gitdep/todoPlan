@@ -47,13 +47,21 @@ public final class LoginAttemptTracker {
 
     /** Vrai si la clé a atteint le nombre maximal d'échecs dans la fenêtre. */
     public boolean isBlocked(String key) {
+        return isBlocked(key, maxAttempts);
+    }
+
+    /**
+     * Vrai si la clé a atteint {@code limit} échecs dans la fenêtre. Permet d'appliquer un seuil plus
+     * large à des clés plus générales (toute une adresse IP, tout un identifiant).
+     */
+    public boolean isBlocked(String key, int limit) {
         Deque<Long> deque = failures.get(key);
         if (deque == null) {
             return false;
         }
         synchronized (deque) {
             purge(deque, clock.getAsLong());
-            return deque.size() >= maxAttempts;
+            return deque.size() >= limit;
         }
     }
 

@@ -3,7 +3,8 @@
   Descripteur de contexte Tomcat pour todoPlan.
   Installé par scripts/install.sh dans /etc/tomcat10/Catalina/localhost/todoplan.xml
   (droits 640 root:tomcat : le mot de passe de la base n'est lisible que par root et Tomcat).
-  @DB_PASSWORD@ est remplacé à l'installation ; ne jamais committer le fichier généré.
+  Le marqueur de mot de passe ci-dessous (DB_PASSWORD entouré d'arobases) est remplacé à l'installation ;
+  ne jamais committer le fichier généré (il est dans .gitignore).
 -->
 <Context>
 

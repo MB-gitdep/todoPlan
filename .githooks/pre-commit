@@ -1,0 +1,5 @@
+#!/bin/sh
+# Hook git : bloque le commit si un secret (mot de passe, clé, jeton, sauvegarde) est détecté dans les modifications.
+# Activation (une fois par copie du dépôt) :  git config core.hooksPath .githooks
+# (scripts/github-setup.sh le fait automatiquement)
+exec "$(git rev-parse --show-toplevel)/scripts/check-secrets.sh" --staged

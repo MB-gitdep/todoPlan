@@ -7,6 +7,7 @@
 # Ce script est IDEMPOTENT : on peut le relancer sans danger (mise à jour comprise).
 # Port de Tomcat : 18080 par défaut (le 8080 est souvent pris par une autre application).
 # Pour en choisir un autre :   sudo TOMCAT_PORT=18081 ./scripts/install.sh
+# Réglages facultatifs aussi dans un fichier .env (copie de .env.example, droits 600, jamais envoyé sur GitHub).
 # Tomcat n'écoute que sur 127.0.0.1 : seul le proxy Apache/nginx de la même machine le joint.
 # Il : 1) installe les paquets, 2) crée la base et un compte SQL aux droits minimaux,
 #      3) génère le mot de passe de la base (jamais affiché ni committé),
@@ -17,7 +18,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DB_NAME="todoplan"
 DB_USER="todoplan"
-TOMCAT_PORT="${TOMCAT_PORT:-18080}"
+# Réglages facultatifs : variable d'environnement, ou fichier .env (voir .env.example, jamais envoyé sur GitHub)
+TOMCAT_PORT="${TOMCAT_PORT:-}"
+DB_PASSWORD="${DB_PASSWORD:-}"
 SERVER_XML="/etc/tomcat10/server.xml"
 SECRET_DIR="/etc/todoplan"
 SECRET_FILE="${SECRET_DIR}/db.password"
@@ -27,6 +30,12 @@ if [ "$(id -u)" -ne 0 ]; then
   echo "Ce script doit être lancé en root : sudo $0" >&2
   exit 1
 fi
+
+# Lecture sécurisée du fichier .env (refusé s'il est lisible par d'autres, jamais exécuté)
+# shellcheck source=lib-env.sh
+. "$ROOT/scripts/lib-env.sh"
+load_env_file "$ROOT/.env" || exit 1
+TOMCAT_PORT="${TOMCAT_PORT:-18080}"
 
 if ! grep -qiE '^(ID=debian|ID_LIKE=.*debian)' /etc/os-release; then
   echo "Attention : ce script est prévu pour Debian." >&2
@@ -60,17 +69,24 @@ systemctl enable --now postgresql
 
 echo "==> 2/5 Mot de passe de la base"
 install -d -m 700 "$SECRET_DIR"
-if [ ! -s "$SECRET_FILE" ]; then
+# Les fichiers secrets sont créés dans un sous-shell avec umask 077 : jamais lisibles par d'autres, même une seconde.
+if [ -n "$DB_PASSWORD" ]; then
+  # Mot de passe choisi dans le fichier .env : on l'enregistre à la place d'un mot de passe généré
+  ( umask 077; printf '%s' "$DB_PASSWORD" > "$SECRET_FILE" )
+elif [ ! -s "$SECRET_FILE" ]; then
   # 32 caractères alphanumériques aléatoires (pas de caractère spécial : sûr dans le XML et le SQL)
-  umask 077
-  openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 32 > "$SECRET_FILE"
+  ( umask 077; openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 32 > "$SECRET_FILE" )
 fi
+chmod 600 "$SECRET_FILE"
 DB_PASSWORD="$(cat "$SECRET_FILE")"
 
 echo "==> 3/5 Base de données PostgreSQL"
 # Rôle et base créés seulement s'ils n'existent pas. \gexec exécute la requête générée.
 # Le rôle applicatif n'a QUE des droits de lecture/écriture : pas de DROP, pas de CREATE.
-runuser -u postgres -- psql -v ON_ERROR_STOP=1 -v pw="$DB_PASSWORD" <<SQL
+# Le mot de passe est transmis dans le texte envoyé à psql (entrée standard), et NON en argument de commande :
+# les arguments sont visibles de tous les utilisateurs du serveur (commande « ps »), l'entrée standard ne l'est pas.
+runuser -u postgres -- psql -v ON_ERROR_STOP=1 <<SQL
+\set pw '${DB_PASSWORD}'
 SELECT format('CREATE ROLE ${DB_USER} LOGIN PASSWORD %L', :'pw')
   WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${DB_USER}') \gexec
 ALTER ROLE ${DB_USER} PASSWORD :'pw';
@@ -106,10 +122,14 @@ if ! grep -q "port=\"${TOMCAT_PORT}\" address=\"127.0.0.1\" protocol=\"HTTP/1.1\
   exit 1
 fi
 install -d /etc/tomcat10/Catalina/localhost
-umask 027
-sed "s|@DB_PASSWORD@|${DB_PASSWORD}|" "$ROOT/deploy/todoplan-context.xml.template" > "$CONTEXT_FILE"
+# Insertion du mot de passe avec les fonctions internes de bash (printf) : il n'apparaît jamais dans la liste des
+# processus, contrairement à un argument de « sed ». Fichier créé en 640 dès le départ (umask 027).
+TEMPLATE="$(<"$ROOT/deploy/todoplan-context.xml.template")"
+( umask 027; printf '%s\n' "${TEMPLATE//@DB_PASSWORD@/$DB_PASSWORD}" > "$CONTEXT_FILE" )
 chown root:tomcat "$CONTEXT_FILE"
 chmod 640 "$CONTEXT_FILE"
+
+unset DB_PASSWORD TEMPLATE   # le secret ne reste pas en mémoire dans la suite du script
 
 echo "==> 5/5 Compilation et déploiement"
 "$ROOT/scripts/deploy.sh"

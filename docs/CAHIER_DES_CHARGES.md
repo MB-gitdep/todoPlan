@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Projet** | todoPlan — gestion de projets, tâches et agenda (ex-WebBase) |
-| **Version du document** | 2.1 (alignée sur la version 2.1.1 de l'application) |
-| **Date** | 10 novembre 2026 |
+| **Version du document** | 2.2 (alignée sur la version 2.2.0 de l'application) |
+| **Date** | 14 novembre 2026 |
 | **Statut** | Livré (voir §13 pour les évolutions prévues) |
 
 ## 1. Contexte et objectifs
@@ -135,6 +135,13 @@ haute disponibilité, internationalisation, API REST.
 | S18 | Pas d'injection de CSS par les réglages | Couleurs `#rrggbb` strict, polices en liste fermée, nombres bornés ; validation à l'enregistrement ET à la relecture | A03 |
 | S19 | Téléversement d'images sûr | Format reconnu sur le **contenu** (magic bytes), SVG refusé, taille limitée, nom limité à « logo »/« favicon », jamais de chemin de fichier ; images stockées en base | A04 |
 | S20 | Paramétrage protégé | Rôle ADMIN, jeton CSRF, tout-ou-rien, journalisation des modifications | A01 |
+| S21 | Droits toujours à jour | Compte revérifié en base toutes les 60 s : compte désactivé ou supprimé déconnecté, rôle rétrogradé appliqué sans attendre la fin de session | A01 |
+| S22 | Anti-force brute à plusieurs niveaux | Compteurs (IP + identifiant), (IP seule, 4× le seuil), (identifiant seul, 10× le seuil) ; seuils larges pour ne pas faciliter le verrouillage du compte d'autrui | A07 |
+| S23 | Sessions anonymes bornées | Session d'avant connexion : 10 minutes | A05 |
+| S24 | Aucun secret dans les commandes | Mots de passe et empreintes transmis par l'entrée standard ou des fichiers protégés, jamais en argument (visible avec `ps`) ; fichiers secrets créés en 600/640 dès la création | A02 |
+| S25 | Aucun secret dans git | `.gitignore` (`.env`, clés, mots de passe, sauvegardes, contexte Tomcat généré) ; `scripts/check-secrets.sh` ; hook pre-commit ; contrôle de tout l'historique avant publication | A05 |
+| S26 | Fichier `.env` sûr | Jamais exécuté, droits 600 exigés, propriétaire vérifié, clés connues et formats stricts, valeurs jamais affichées | A05 |
+| S27 | Sauvegardes protégées | `scripts/backup.sh` : dossier 700, fichiers 600 ; sauvegardes exclues de git | A02 |
 
 ## 5. Gestion des exceptions
 
@@ -165,6 +172,8 @@ toujours fermées (`try-with-resources`).
 | N10 | Encodage UTF-8 partout |
 | N11 | Aide accessible : infobulles atteintes au clavier, texte lu par les lecteurs d'écran, libellés associés aux champs |
 | N12 | La mise à jour (`deploy.sh`) applique aussi le schéma SQL (idempotent), sans perte de données |
+| N13 | Logiciel libre sous licence MIT (fichier `LICENSE`, déclarée dans le `pom.xml`) |
+| N14 | Sauvegarde automatisable (`backup.sh` + cron) avec rotation ; secrets hors du dépôt |
 
 ## 7. Architecture
 
@@ -229,7 +238,7 @@ police, arrondis, nom, logo, icône) se règle dans la page Paramètres pour s'a
 
 ## 11. Qualité, tests et recette
 
-### 11.1 Tests automatisés (JUnit 5, 69 tests)
+### 11.1 Tests automatisés (JUnit 5, 71 tests)
 Hachage, limiteur de tentatives, validation (bornes, dates, énumérations, identifiants, texte de recherche),
 calcul d'avancement et de retard, construction des grilles d'agenda (début le lundi, jours hors mois, navigation,
 tri des événements), export iCalendar (échappement, repliement, fin exclusive, injection), catalogue de réglages
@@ -276,6 +285,14 @@ des images (SVG et HTML refusés), analyse du journal (dont garde-fou : le `pom.
 | R33 | Réduire la limite de tâches à une valeur inférieure au nombre existant, créer une tâche | « Limite de N tâches atteinte » |
 | R34 | « Revenir aux valeurs par défaut » | Nom, couleurs et limites d'origine ; logo et icône conservés |
 | R35 | Mise à jour depuis la 2.0.x avec `deploy.sh` | Tables `app_setting` et `app_asset` créées ; données conservées |
+| R36 | Désactiver un compte en base (`UPDATE app_user SET enabled = false ...`) pendant qu'il est connecté, attendre 60 s, cliquer | Retour à la page de connexion |
+| R37 | Rétrograder un administrateur connecté (`role = 'USER'`), attendre 60 s, ouvrir `/admin/settings` | 403 |
+| R38 | 20 échecs depuis la même adresse avec 20 identifiants différents (seuil par défaut) | Connexion bloquée pour cette adresse (« Trop de tentatives ») |
+| R39 | Pendant `install.sh`, dans un autre terminal : `ps aux \| grep -E 'psql\|sed'` | Aucun mot de passe dans la liste des processus |
+| R40 | `ls -l /etc/todoplan/db.password /etc/tomcat10/Catalina/localhost/todoplan.xml` | `-rw-------` root ; `-rw-r-----` root:tomcat |
+| R41 | Créer un `.env` en 644 puis lancer `install.sh` | Refus avec le message `chmod 600 .env`, sans afficher les valeurs |
+| R42 | Ajouter un faux secret (ex. `password = "Secret12345"`) dans un fichier, `git add`, `git commit` | Commit bloqué par le hook, avec fichier et ligne indiqués | <!-- secret-scan: ignore -->
+| R43 | `sudo ./scripts/backup.sh` puis `ls -l /var/backups/todoplan` | Dossier `drwx------`, fichier `-rw-------` |
 
 ## 12. Livrables
 
@@ -283,7 +300,7 @@ des images (SVG et HTML refusés), analyse du journal (dont garde-fou : le `pom.
 2. WAR généré par `mvn clean package`.
 3. Scripts d'installation, de déploiement (schéma SQL compris), de gestion des comptes, de migration, de lancement des tests et de publication sur GitHub.
 4. Schéma SQL, modèle de contexte Tomcat, configurations Apache et nginx.
-5. `README.md` (langage courant), `docs/` (installation, sécurité, développement), `CHANGELOG.md` (aussi affiché dans l'application), ce cahier des charges, documentation d'utilisation intégrée (`/help`).
+5. `LICENSE` (MIT), `README.md` (langage courant), `docs/` (installation, sécurité, développement), `CHANGELOG.md` (aussi affiché dans l'application), ce cahier des charges, documentation d'utilisation intégrée (`/help`).
 6. Tests unitaires.
 
 ## 13. Limites connues, évolutions et risques
@@ -291,7 +308,7 @@ des images (SVG et HTML refusés), analyse du journal (dont garde-fou : le `pom.
 ### Limites de la v2.0
 - Données personnelles : pas de partage ni d'assignation entre utilisateurs.
 - Limiteur de tentatives en mémoire (une seule instance Tomcat, remis à zéro au redémarrage).
-- Un compte désactivé reste connecté jusqu'à l'expiration de sa session.
+- Un compte désactivé ou rétrogradé conserve ses droits jusqu'à 60 secondes (délai de revérification).
 - Pas de changement de mot de passe par l'utilisateur ni de récupération par e-mail.
 - Export `.ics` manuel : pas d'abonnement automatique depuis un agenda externe.
 - Les JSP et balises n'ont pas de tests automatisés d'exécution (elles sont seulement traduites et compilées par Jasper pendant le développement) : couvertes par la recette §11.2.

@@ -40,6 +40,7 @@ public class SecurityHeadersFilter implements Filter {
         response.setHeader("Referrer-Policy", "no-referrer");             // ne divulgue pas les URL
         response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
         response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+        response.setHeader("Cross-Origin-Resource-Policy", "same-origin"); // nos ressources ne servent qu'à ce site
 
         // HSTS n'a de sens qu'en HTTPS (request.isSecure() est vrai derrière un proxy
         // correctement configuré avec RemoteIpValve, voir README).

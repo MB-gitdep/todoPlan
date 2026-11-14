@@ -40,6 +40,8 @@ public class LoginServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private static final Logger LOG = Logger.getLogger(LoginServlet.class.getName());
 
+    private static final int IP_FACTOR = 4;
+    private static final int USERNAME_FACTOR = 10;
     private static final int MAX_USERNAME_LENGTH = 50;
     private static final int MAX_PASSWORD_LENGTH = 128;
     private static final String LOGIN_VIEW = "/WEB-INF/jsp/login.jsp";
@@ -80,8 +82,18 @@ public class LoginServlet extends HttpServlet {
         AppSettings settings = Settings.current();
         TRACKER.configure(settings.getMaxAttempts(), Duration.ofMinutes(settings.getLockMinutes()));
 
-        String attemptKey = request.getRemoteAddr() + "|" + username;
-        if (TRACKER.isBlocked(attemptKey)) {
+        // Trois compteurs d'échecs : (adresse + identifiant) au seuil réglé ; toute l'adresse à 4x ce seuil
+        // (change d'identifiant à chaque série d'essais) ; tout l'identifiant, d'où qu'on vienne, à 10x
+        // (essais répartis sur plusieurs adresses). Seuils larges pour qu'un tiers ne puisse pas
+        // verrouiller facilement le compte de quelqu'un d'autre.
+        String ip = request.getRemoteAddr();
+        String attemptKey = ip + "|" + username;
+        String ipKey = ip + "|*";
+        String userKey = "*|" + username;
+        int maxAttempts = settings.getMaxAttempts();
+        if (TRACKER.isBlocked(attemptKey, maxAttempts)
+                || TRACKER.isBlocked(ipKey, maxAttempts * IP_FACTOR)
+                || TRACKER.isBlocked(userKey, maxAttempts * USERNAME_FACTOR)) {
             LOG.warning("Connexion bloquée (trop d'échecs) : user=" + Logs.clean(username)
                     + " ip=" + Logs.clean(request.getRemoteAddr()));
             showError(request, response, 429, "Trop de tentatives. Réessayez dans quelques minutes.");
@@ -103,6 +115,8 @@ public class LoginServlet extends HttpServlet {
 
             if (!authenticated) {
                 TRACKER.recordFailure(attemptKey);
+                TRACKER.recordFailure(ipKey);
+                TRACKER.recordFailure(userKey);
                 LOG.warning("Échec de connexion : user=" + Logs.clean(username)
                         + " ip=" + Logs.clean(request.getRemoteAddr()));
                 showError(request, response, HttpServletResponse.SC_UNAUTHORIZED, GENERIC_ERROR);

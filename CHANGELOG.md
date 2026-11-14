@@ -11,6 +11,32 @@ Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.COR
 
 ## [Non publié]
 
+## [2.2.0] - 2026-11-14
+
+### Ajouté
+- **Licence MIT** (fichier `LICENSE`).
+- **Contrôle des secrets** : `scripts/check-secrets.sh` (fichiers interdits, clés privées, jetons GitHub/AWS/Slack, mots de passe
+  en clair, identifiants dans une adresse ; ne montre jamais la valeur trouvée) et hook `.githooks/pre-commit` qui bloque un commit
+  contenant un secret. `scripts/github-setup.sh` active le hook et examine tout l'historique avant le premier envoi.
+- **Fichier `.env`** (modèle : `.env.example`) pour les réglages facultatifs de l'installation, chargé par `scripts/lib-env.sh` :
+  jamais exécuté, droits 600 exigés, clés et formats stricts. Il est exclu de git.
+- `scripts/backup.sh` : sauvegarde de la base lisible par root seulement, rotation des plus anciennes.
+
+### Sécurité
+- **Plus aucun secret en argument de commande** : `install.sh` et `create-user.sh` n'exposent plus le mot de passe de la base ni
+  l'empreinte d'un mot de passe dans la liste des processus (`ps`) ; fichiers secrets créés avec les bons droits dès leur création.
+- **Droits à jour** : un compte désactivé est déconnecté, et un administrateur rétrogradé perd ses droits, au plus 60 secondes
+  après le changement (avant : à l'expiration de la session).
+- **Blocage des connexions à trois niveaux** : adresse + identifiant, toute l'adresse (4 fois le seuil), tout l'identifiant
+  (10 fois le seuil) : changer d'identifiant à chaque série d'essais ne permet plus de contourner la limite.
+- Session non connectée limitée à 10 minutes (empêche d'en accumuler en mémoire) ; en-tête `Cross-Origin-Resource-Policy`.
+
+### Modifié
+- `.gitignore` renforcé : `.env`, clés et certificats privés, mots de passe, fichier de contexte Tomcat généré, sauvegardes.
+- Documentation : sauvegardes via `backup.sh` (la commande `pg_dump > fichier` donnait un fichier lisible par tous), emplacement des
+  secrets, protection contre les fuites sur GitHub.
+- Le commentaire du modèle de contexte Tomcat n'est plus rempli avec le mot de passe lors de l'installation.
+
 ## [2.1.1] - 2026-11-13
 
 ### Ajouté

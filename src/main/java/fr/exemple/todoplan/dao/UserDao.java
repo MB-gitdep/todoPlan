@@ -37,6 +37,20 @@ public class UserDao {
         }
     }
 
+    /** Cherche un compte par identifiant numérique (revalidation d'une session en cours). */
+    public Optional<User> findById(long id) throws DataAccessException {
+        String sql = "SELECT " + COLUMNS + " FROM app_user WHERE id = ?";
+        try (Connection connection = Database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, id);
+            try (ResultSet rs = statement.executeQuery()) {
+                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Lecture d'un utilisateur impossible", e);
+        }
+    }
+
     /** Liste tous les comptes (page d'administration). */
     public List<User> findAll() throws DataAccessException {
         String sql = "SELECT " + COLUMNS + " FROM app_user ORDER BY username";

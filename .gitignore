@@ -1,3 +1,31 @@
+# =============================================================================
+# SECRETS : ne JAMAIS les envoyer sur GitHub. Un secret mis dans l'un de ces fichiers reste sur votre serveur.
+# (scripts/check-secrets.sh et le hook .githooks/pre-commit bloquent aussi les oublis.)
+# =============================================================================
+.env
+.env.*
+!.env.example
+*.env
+secrets/
+*.password
+db.password
+todoplan.xml
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+
+# Sauvegardes de la base : elles contiennent les empreintes de tous les mots de passe
+*.sql.gz
+*.dump
+backups/
+
 # Compilation
 target/
 *.class
@@ -10,12 +38,6 @@ target/
 .classpath
 .project
 .settings/
-
-# Secrets et fichiers locaux : ne jamais committer
-.env
-*.password
-todoplan.xml
-db.password
 
 # Divers
 *.log

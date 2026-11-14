@@ -11,6 +11,8 @@ import jakarta.servlet.http.HttpSession;
 public final class Sessions {
 
     public static final String USER_ATTR = "authUser";
+    /** Instant (ms) de la dernière vérification du compte en base (voir AuthFilter). */
+    public static final String CHECKED_ATTR = "authCheckedAt";
 
     private Sessions() {
     }
@@ -35,6 +37,7 @@ public final class Sessions {
         // Durée d'inactivité réglable (Paramètres > Sécurité), appliquée à cette nouvelle session
         session.setMaxInactiveInterval(Settings.current().getSessionMinutes() * 60);
         session.setAttribute(USER_ATTR, user);
+        session.setAttribute(CHECKED_ATTR, System.currentTimeMillis());
     }
 
     /** Détruit la session (déconnexion). */

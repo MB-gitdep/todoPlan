@@ -81,6 +81,15 @@ if [ "$REWRITE" -eq 1 ]; then
   echo "==> Historique réécrit."
 fi
 
+# 4 bis. Protection contre les fuites de secrets : active le hook de contrôle avant chaque commit, puis
+# examine TOUT l'historique avant le premier envoi. Un secret envoyé sur GitHub doit être considéré comme public.
+git config core.hooksPath .githooks
+echo "==> Recherche de secrets dans tout l'historique"
+if ! "$ROOT/scripts/check-secrets.sh" --history; then
+  echo "Envoi annulé : corrigez d'abord les points signalés ci-dessus." >&2
+  exit 1
+fi
+
 # 5. Adresse du dépôt distant (« origin »)
 if git remote get-url origin >/dev/null 2>&1; then
   git remote set-url origin "$URL"

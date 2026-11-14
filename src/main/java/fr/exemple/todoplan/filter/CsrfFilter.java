@@ -32,6 +32,8 @@ import java.util.logging.Logger;
 public class CsrfFilter implements Filter {
 
     private static final Logger LOG = Logger.getLogger(CsrfFilter.class.getName());
+    /** Durée de vie d'une session non connectée : 10 minutes, largement de quoi saisir son mot de passe. */
+    private static final int PRE_LOGIN_TIMEOUT_SECONDS = 600;
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS");
 
     @Override
@@ -62,6 +64,9 @@ public class CsrfFilter implements Filter {
         // Le formulaire de connexion a besoin d'un jeton : on crée la session à cet endroit seulement
         if (session == null && "/login".equals(path)) {
             session = request.getSession(true);
+            // Session anonyme (juste le jeton du formulaire) : durée courte pour qu'on ne puisse pas
+            // en accumuler en mémoire ; la vraie durée est appliquée à la connexion (Sessions.login).
+            session.setMaxInactiveInterval(PRE_LOGIN_TIMEOUT_SECONDS);
         }
         if (session != null) {
             request.setAttribute("csrfToken", CsrfTokens.getOrCreate(session));
