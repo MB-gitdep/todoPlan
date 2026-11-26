@@ -62,11 +62,13 @@ trap 'rm -rf "$WORK"' EXIT       # nettoyage automatique, même en cas d'erreur
 mkdir -p "$WORK/main" "$WORK/test"
 
 # 1. Compilation du code de l'application
+# shellcheck disable=SC2046  # liste de fichiers sans espace : le découpage en mots est voulu
 javac -encoding UTF-8 --release 17 -cp "$SERVLET_API" -d "$WORK/main" \
   $(find src/main/java -name '*.java')
 
 # 2. Compilation des tests
 TEST_CP="$WORK/main:$SERVLET_API:$JUNIT_API:$JUNIT_COMMONS:$OPENTEST:$APIGUARDIAN"
+# shellcheck disable=SC2046
 javac -encoding UTF-8 --release 17 -cp "$TEST_CP" -d "$WORK/test" \
   $(find src/test/java -name '*.java')
 

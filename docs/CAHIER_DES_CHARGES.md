@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Projet** | todoPlan — gestion de projets, tâches et agenda (ex-WebBase) |
-| **Version du document** | 2.2 (alignée sur la version 2.2.0 de l'application) |
-| **Date** | 14 novembre 2026 |
+| **Version du document** | 2.3 (alignée sur la version 2.3.0 de l'application) |
+| **Date** | 23 novembre 2026 |
 | **Statut** | Livré (voir §13 pour les évolutions prévues) |
 
 ## 1. Contexte et objectifs
@@ -111,6 +111,17 @@ haute disponibilité, internationalisation, API REST.
 - « Aujourd'hui » est calculé dans le fuseau réglé (Europe/Paris par défaut), quel que soit le fuseau du serveur.
 - Un réglage absent ou corrompu en base prend sa valeur par défaut : une panne ou une erreur de réglage ne peut pas rendre le site inutilisable.
 
+### 3.8 Coffre-fort de secrets (facultatif)
+| Id | Exigence | Priorité |
+|---|---|---|
+| F60 | Faire passer une installation existante au mode coffre-fort par un script (compte, copie du mot de passe, agent, service) | Souhaitable |
+| F61 | Vérifier avant de conclure : fichier réécrit par l'agent, droits 640 groupe Tomcat, mot de passe identique, todoPlan répond sur `/health` | Obligatoire (si F60) |
+| F62 | Retour arrière automatique si une vérification échoue (ancien fichier restauré, service supprimé, Tomcat redémarré) | Obligatoire (si F60) |
+| F63 | Désactiver le mode : mot de passe relu du coffre, fichier de contexte réécrit sans agent, service supprimé | Souhaitable |
+| F64 | `install.sh` respecte le mode : ni nouveau mot de passe, ni réécriture du fichier de contexte, ni modification du rôle SQL | Obligatoire (si F60) |
+| F65 | Un seul modèle XML pour les deux modes | Souhaitable |
+| F66 | Un mot de passe contenant `& < > "` reste valide dans le fichier de contexte (échappement XML) | Souhaitable |
+
 ## 4. Exigences de sécurité
 
 | Id | Exigence | Mise en œuvre | OWASP |
@@ -141,7 +152,11 @@ haute disponibilité, internationalisation, API REST.
 | S24 | Aucun secret dans les commandes | Mots de passe et empreintes transmis par l'entrée standard ou des fichiers protégés, jamais en argument (visible avec `ps`) ; fichiers secrets créés en 600/640 dès la création | A02 |
 | S25 | Aucun secret dans git | `.gitignore` (`.env`, clés, mots de passe, sauvegardes, contexte Tomcat généré) ; `scripts/check-secrets.sh` ; hook pre-commit ; contrôle de tout l'historique avant publication | A05 |
 | S26 | Fichier `.env` sûr | Jamais exécuté, droits 600 exigés, propriétaire vérifié, clés connues et formats stricts, valeurs jamais affichées | A05 |
-| S27 | Sauvegardes protégées | `scripts/backup.sh` : dossier 700, fichiers 600 ; sauvegardes exclues de git | A02 |
+| S27 | Sauvegardes protégées | `scripts/backup.sh` : dossier 700, fichiers 600 ; sauvegardes exclues de git | A02
+| S28 | Aucun secret en argument de commande en mode coffre-fort | Entrée standard et fichiers protégés ; vérifié par le test d'intégration (mot de passe, mot de passe spécial, mot de passe administrateur du coffre, secret_id) | A02 |
+| S29 | Application limitée à son secret | Compte du coffre en lecture seule de `secret/todoplan`, utilisable depuis la machine locale seulement ; accès tracés dans le journal d'audit du coffre | A01 |
+| S30 | Pas de copie résiduelle | Sauvegarde temporaire de l'ancien fichier effacée (`shred`) ; ancien fichier du mot de passe effaçable (`--delete-old-password`) | A05 |
+| S31 | Agent durci | Service systemd : système de fichiers en lecture seule sauf le dossier du contexte, pas de fichier « core », pas de nouveaux privilèges | A05 | |
 
 ## 5. Gestion des exceptions
 
@@ -174,6 +189,7 @@ toujours fermées (`try-with-resources`).
 | N12 | La mise à jour (`deploy.sh`) applique aussi le schéma SQL (idempotent), sans perte de données |
 | N13 | Logiciel libre sous licence MIT (fichier `LICENSE`, déclarée dans le `pom.xml`) |
 | N14 | Sauvegarde automatisable (`backup.sh` + cron) avec rotation ; secrets hors du dépôt |
+| N15 | Mode coffre-fort optionnel et réversible : l'application fonctionne à l'identique sans coffre |
 
 ## 7. Architecture
 
@@ -293,6 +309,14 @@ des images (SVG et HTML refusés), analyse du journal (dont garde-fou : le `pom.
 | R41 | Créer un `.env` en 644 puis lancer `install.sh` | Refus avec le message `chmod 600 .env`, sans afficher les valeurs |
 | R42 | Ajouter un faux secret (ex. `password = "Secret12345"`) dans un fichier, `git add`, `git commit` | Commit bloqué par le hook, avec fichier et ligne indiqués | <!-- secret-scan: ignore -->
 | R43 | `sudo ./scripts/backup.sh` puis `ls -l /var/backups/todoplan` | Dossier `drwx------`, fichier `-rw-------` |
+| R44 | `vault-enable.sh` sur une installation de test | todoPlan répond ; `todoplan.xml` en `root:tomcat` 640 avec le commentaire « géré par l'agent » ; service `openbao-agent-todoplan` actif |
+| R45 | Changer le mot de passe dans le coffre ET dans PostgreSQL | Fichier mis à jour en moins d'une minute, Tomcat redémarré, todoPlan répond |
+| R46 | Redémarrer le serveur sans déverrouiller le coffre | Tomcat démarre avec le dernier fichier ; après déverrouillage, l'agent reprend |
+| R47 | Relancer `install.sh` en mode coffre-fort | Mot de passe et fichier de contexte inchangés, todoPlan répond |
+| R48 | `vault-disable.sh` | `db.password` recréé, contexte sans commentaire d'agent, service supprimé, todoPlan répond |
+| R49 | `vault-enable.sh` avec le coffre scellé | Refus clair, aucune modification |
+| R50 | Pendant `vault-enable.sh`, `ps aux` dans un autre terminal | Aucun mot de passe visible |
+| R51 | `systemctl status openbao-agent-todoplan` et `journalctl -u openbao-agent-todoplan` | Service actif, aucune erreur |
 
 ## 12. Livrables
 

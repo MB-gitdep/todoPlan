@@ -9,7 +9,8 @@ todoplan/
 ├── db/schema.sql            schéma de la base de données (peut être rejoué sans risque)
 ├── deploy/                  modèles de configuration : Tomcat, Apache, nginx
 ├── docs/                    documentation
-├── scripts/                 install, deploy, create-user, backup, migrate-from-webbase, run-tests, check-secrets, github-setup
+├── scripts/                 install, deploy, create-user, backup, migrate-from-webbase, run-tests, check-secrets, github-setup,
+│                            vault-enable, vault-disable (mode coffre-fort), lib-vault.sh
 ├── .githooks/               hook pre-commit (contrôle des secrets)
 ├── .env.example             modèle du fichier .env (le vrai .env est ignoré par git)
 ├── LICENSE                  licence MIT
@@ -88,6 +89,17 @@ git push && git push --tags
 ```
 
 Messages de commit : courts, à l'impératif, en français. La branche `main` doit toujours être installable.
+
+## Mode coffre-fort (OpenBao)
+
+- `scripts/lib-vault.sh` : fonctions communes (échappement XML, dérivation du modèle de l'agent, rendu du fichier de contexte, attente de todoPlan) et fichier-témoin `/etc/todoplan/vault-managed` lu par `install.sh`.
+- **Une seule source de vérité** pour le XML : `deploy/todoplan-context.xml.template`. L'agent en dérive son modèle (`vault_template_from_context`) ; modifier ce fichier suffit pour les deux modes.
+- `deploy/vault/` : modèles de la configuration de l'agent et du service systemd.
+- Test d'intégration (vrai serveur OpenBao temporaire, faux `systemctl` qui lance réellement l'agent, faux Tomcat) :
+
+```bash
+sudo ./tests/vault-integration.sh /chemin/openbao-debian     # 61 contrôles : activation, caractères spéciaux, retour au mode normal, échec simulé, secrets absents des arguments
+```
 
 ## Secrets et fichier `.env`
 

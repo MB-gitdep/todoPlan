@@ -52,6 +52,53 @@ sudo TOMCAT_PORT=18081 ./scripts/install.sh
 
 Le même numéro doit ensuite figurer dans la configuration du site web (voir plus bas). Il peut aussi être écrit dans `.env`.
 
+## Coffre-fort de secrets (OpenBao), facultatif
+
+Le mot de passe de la base de données peut être rangé dans un coffre-fort OpenBao (projet **openbao-debian**) au lieu du fichier
+`/etc/todoplan/db.password`. Intérêts : un seul endroit pour les secrets de toutes vos applications, accès enregistrés dans un journal,
+compte de l'application limité à ce seul secret, sauvegarde chiffrée du coffre.
+
+**Prérequis** : todoPlan installé (`install.sh`), et un coffre OpenBao installé, initialisé et **déverrouillé** avec openbao-debian.
+
+```bash
+sudo ./scripts/vault-enable.sh --tools /chemin/openbao-debian        # ajouter --delete-old-password pour effacer l'ancien fichier
+```
+
+Le mot de passe de l'administrateur du coffre est demandé une fois. Le script :
+
+1. crée le compte « todoplan » dans le coffre (lecture seule de `secret/todoplan`, utilisable depuis cette machine seulement) ;
+2. copie le mot de passe de la base dans le coffre et **relit** la valeur pour la comparer ;
+3. garde une sauvegarde temporaire de l'ancien fichier de contexte ;
+4. installe l'agent OpenBao (`/etc/openbao-agent/todoplan/`) et son service `openbao-agent-todoplan` : l'agent écrit le fichier de contexte Tomcat à partir du coffre (propriétaire `root`, groupe `tomcat`, droits 640) et redémarre Tomcat seulement quand le contenu change ;
+5. **vérifie** : fichier réécrit par l'agent, droits corrects, mot de passe identique à l'ancien, todoPlan répond sur `/health` ;
+6. **si une vérification échoue, revient en arrière tout seul** : ancien fichier remis, service supprimé, Tomcat redémarré.
+
+### Ce qui change ensuite
+
+| Sujet | En mode coffre-fort |
+|---|---|
+| Mot de passe de la base | Dans le coffre (`secret/todoplan`, clé `DB_PASSWORD`) |
+| Fichier de contexte Tomcat | Écrit par l'agent : ne le modifiez pas à la main (un commentaire en tête le rappelle) |
+| `install.sh` | Respecte le mode : ne régénère pas le mot de passe, ne réécrit pas le fichier, ne touche pas au rôle PostgreSQL |
+| `deploy.sh` | Inchangé |
+| Redémarrage du serveur | Le coffre redémarre **scellé** : déverrouillez-le (`openbao-debian/scripts/unseal.sh`). todoPlan démarre quand même avec le dernier fichier écrit ; seuls les changements de mot de passe attendent |
+| Changer le mot de passe | `secret-set.sh todoplan DB_PASSWORD --generate` dans openbao-debian, **puis** le changer aussi dans PostgreSQL (`\password todoplan`) ; l'agent met à jour le fichier et redémarre Tomcat en moins d'une minute |
+| Sauvegardes | Sauvegardez la base (`backup.sh`), le coffre (`openbao-debian/scripts/backup.sh`) et `/etc/openbao-agent` (identifiants de l'agent) |
+
+### Revenir au mode normal
+
+```bash
+sudo ./scripts/vault-disable.sh --tools /chemin/openbao-debian
+```
+
+Le mot de passe est relu dans le coffre, `/etc/todoplan/db.password` et le fichier de contexte sont recréés, le service de l'agent est supprimé. Le secret reste dans le coffre ; pour le supprimer : `add-app.sh todoplan --remove --delete-secrets` (openbao-debian).
+
+### À savoir
+
+- Le fichier de contexte contient toujours le mot de passe **en clair sur le disque** (640, `root:tomcat`), comme avant : le coffre apporte la centralisation, le cloisonnement, la traçabilité et le renouvellement, mais l'application a besoin de son mot de passe pour fonctionner.
+- Un mot de passe avec des caractères spéciaux est géré par l'agent (échappement XML) mais **pas par `install.sh`** de todoPlan : gardez un mot de passe en lettres et chiffres (`--generate` en produit).
+- Les scripts ont été testés avec un vrai serveur OpenBao et un faux `systemctl` ; le service systemd lui-même (durcissement, redémarrage de Tomcat depuis l'agent) n'a pas été exécuté sur un Debian réel : faites un premier essai sur une machine de test.
+
 ## Ouvrir l'application sur internet (HTTPS)
 
 Tomcat n'est pas fait pour être exposé directement. On place devant lui un serveur web (Apache ou nginx) qui gère le HTTPS.

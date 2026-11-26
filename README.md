@@ -84,6 +84,18 @@ sudo ./scripts/backup.sh
 
 Le fichier est rangé dans `/var/backups/todoplan`, lisible par l'administrateur seulement (il contient les mots de passe sous forme chiffrée). Copiez-le sur une autre machine.
 
+## Coffre-fort de secrets (facultatif)
+
+Par défaut, le mot de passe de la base de données est dans un fichier protégé (`/etc/todoplan/db.password`). Si vous utilisez le
+coffre-fort OpenBao du projet **openbao-debian**, todoPlan peut y ranger ce mot de passe à la place :
+
+```bash
+sudo ./scripts/vault-enable.sh --tools /chemin/openbao-debian
+```
+
+Le script fait tout, vérifie que todoPlan fonctionne toujours et **revient en arrière tout seul** si ce n'est pas le cas.
+`sudo ./scripts/vault-disable.sh` revient au mode normal. Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
 ## Documentation
 
 | Document | Contenu |

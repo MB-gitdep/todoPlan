@@ -1,0 +1,34 @@
+# Agent OpenBao de todoPlan : écrit le fichier de contexte Tomcat (mot de passe de la base) depuis le coffre-fort.
+# Généré par scripts/vault-enable.sh dans /etc/openbao-agent/todoplan/agent.hcl. Ne contient AUCUN secret.
+
+# Les secrets du coffre ne changent pas tout seuls : l'agent les relit toutes les 60 secondes
+template_config {
+  static_secret_render_interval = "60s"
+}
+
+vault {
+  address = "@BAO_ADDR@"
+  ca_cert = "@BAO_CACERT@"
+}
+
+auto_auth {
+  method "approle" {
+    mount_path = "auth/approle"
+    config = {
+      role_id_file_path                   = "@AGENT_DIR@/role_id"
+      secret_id_file_path                 = "@AGENT_DIR@/secret_id"
+      remove_secret_id_file_after_reading = false
+    }
+  }
+}
+
+template {
+  source      = "@AGENT_DIR@/todoplan-context.xml.ctmpl"
+  destination = "@CONTEXT_FILE@"
+  perms       = "0640"
+  # Le fichier doit être lisible par Tomcat : propriétaire root, groupe de Tomcat
+  user        = "root"
+  group       = "@TOMCAT_GROUP@"
+  # Redémarre Tomcat UNIQUEMENT quand le contenu du fichier change (nouveau mot de passe)
+  command     = "@RESTART_COMMAND@"
+}

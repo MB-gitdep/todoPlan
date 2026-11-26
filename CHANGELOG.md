@@ -11,6 +11,26 @@ Le versionnement suit [SemVer](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.COR
 
 ## [Non publié]
 
+## [2.3.0] - 2026-11-23
+
+### Ajouté
+- **Mode coffre-fort (facultatif)** : le mot de passe de la base de données peut être géré par le coffre OpenBao du projet
+  `openbao-debian`. `scripts/vault-enable.sh` fait passer une installation existante à ce mode : compte de l'application,
+  copie du mot de passe dans le coffre, agent OpenBao et son service systemd, puis **vérifications** (fichier réécrit,
+  droits 640 groupe Tomcat, même mot de passe, todoPlan répond sur `/health`). Si une vérification échoue, le script
+  **revient en arrière tout seul** (ancien fichier remis, Tomcat redémarré). `scripts/vault-disable.sh` revient au mode normal.
+- `install.sh` respecte ce mode : il ne régénère pas le mot de passe, ne réécrit pas le fichier de contexte et ne touche
+  pas au rôle PostgreSQL.
+- Un seul modèle XML (`deploy/todoplan-context.xml.template`) sert aux deux modes ; l'agent en dérive son modèle.
+- Un mot de passe contenant `& < > "` reste valide dans le fichier de contexte (échappement XML).
+- `tests/vault-integration.sh` : test d'intégration avec un vrai serveur OpenBao temporaire (61 contrôles).
+
+### Sécurité
+- En mode coffre-fort, le mot de passe n'apparaît dans aucun argument de commande (vérifié par le test d'intégration),
+  l'accès est tracé dans le journal d'audit du coffre, et le compte de l'application est en lecture seule sur son seul secret.
+- La sauvegarde temporaire de l'ancien fichier de contexte est effacée (`shred`) à la fin ; l'ancien fichier du mot de passe
+  peut l'être aussi (`--delete-old-password`).
+
 ## [2.2.0] - 2026-11-14
 
 ### Ajouté

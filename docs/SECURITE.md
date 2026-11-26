@@ -16,6 +16,7 @@
 | Page d'administration | Réservée au rôle administrateur |
 | Fuite d'informations | Pages d'erreur neutres avec numéro d'incident ; aucun détail technique affiché ; `/WEB-INF` inaccessible |
 | Secrets dans le code ou sur GitHub | Mot de passe de la base généré à l'installation, rangé hors du dépôt (`/etc/todoplan/db.password` en 600, `/etc/tomcat10/Catalina/localhost/todoplan.xml` en 640). `.gitignore` exclut `.env`, clés, mots de passe, sauvegardes. Voir « Protection contre les fuites » ci-dessous |
+| Mot de passe de la base | **Mode coffre-fort facultatif** (`vault-enable.sh`) : mot de passe dans OpenBao, accès enregistrés dans son journal d'audit, compte limité à ce secret en lecture seule et utilisable depuis la machine locale seulement, fichier de contexte écrit par un agent (640, `root:tomcat`). L'activation est **vérifiée** (fichier, droits, mot de passe, application) avec retour arrière automatique |
 | Secret visible dans la liste des processus | Les scripts ne mettent jamais un mot de passe ou une empreinte dans une commande (`ps` les montrerait à tous) : tout passe par l'entrée standard ou des fichiers protégés |
 | Sauvegarde lisible par tous | `scripts/backup.sh` : dossier en 700, fichiers en 600, sauvegarde incomplète supprimée |
 | Compte de base de données compromis | Droits limités à la lecture et à l'écriture (pas de suppression de table) |
@@ -27,6 +28,9 @@
 | Ressources lues par un autre site | En-tête `Cross-Origin-Resource-Policy: same-origin` sur toutes les réponses |
 
 ## Limites connues
+
+- En mode coffre-fort, le fichier de contexte Tomcat contient toujours le mot de passe **en clair sur le disque** (640, `root:tomcat`) ; un attaquant qui a les droits root sur le serveur peut le lire. Le coffre ne protège pas contre cela (voir `openbao-debian/docs/SECURITE.md`).
+- Le changement d'un mot de passe reste en deux temps (coffre, puis PostgreSQL).
 
 - Le blocage après échecs de connexion est gardé en mémoire : il est remis à zéro au redémarrage et ne fonctionne que pour une seule instance Tomcat.
 - Le mot de passe de la base doit aussi être lisible par Tomcat (fichier de contexte en 640, groupe `tomcat`) : toute autre application hébergée dans le même Tomcat pourrait le lire. Hébergez todoPlan dans son propre Tomcat si vous y mettez des applications tierces.

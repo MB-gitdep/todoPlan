@@ -1,0 +1,31 @@
+# Service systemd : l'agent OpenBao de todoPlan. Installé par scripts/vault-enable.sh.
+# Si le coffre est scellé (après un redémarrage du serveur), l'agent réessaie tout seul jusqu'au déverrouillage.
+[Unit]
+Description=Agent OpenBao pour todoPlan (écrit le fichier de contexte Tomcat depuis le coffre-fort)
+After=openbao.service network-online.target
+Wants=openbao.service
+ConditionPathExists=@AGENT_DIR@/agent.hcl
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/bao agent -config=@AGENT_DIR@/agent.hcl
+Restart=always
+RestartSec=15
+# Système de fichiers en lecture seule, sauf le dossier du fichier de contexte
+ProtectSystem=full
+ReadWritePaths=@CONTEXT_DIR@
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# AF_UNIX : nécessaire pour « systemctl restart » (commande lancée quand le fichier change)
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+LimitCORE=0
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
